@@ -65,6 +65,11 @@ button.die:active{transform:translateY(4px);box-shadow:inset 0 0 0 2.5px var(--i
 .side b{font:400 24px/1 var(--disp);display:block}.side span{font-size:14px;font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sum{font:400 40px/1 var(--disp)}
 .say{background:#fff;color:var(--ink);border-radius:18px;padding:14px 16px;display:grid;gap:8px}
+.re{display:flex;flex-wrap:wrap;gap:8px}.re span{border-radius:14px 14px 14px 4px;padding:6px 12px;font-weight:600;overflow-wrap:anywhere}
+.acts{display:flex;gap:18px;flex-wrap:wrap}
+.stake{display:grid;gap:10px;border-radius:18px;padding:14px 16px;background:#ffd84a;color:var(--ink)}.stake b{overflow-wrap:anywhere}
+.emo{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.emo button{font-size:27px;background:var(--pale);border-radius:14px;min-height:52px}.emo .on{box-shadow:inset 0 0 0 3px var(--ink)}
+.log{display:grid;gap:8px;max-height:56dvh;overflow:auto;margin:0 -6px;padding:4px 6px}.log button{display:grid;gap:8px;text-align:left;background:var(--pale);border-radius:14px;padding:10px 14px;border-left:8px solid var(--c0)}.log .q1{border-color:var(--c1)}.log time{color:var(--soft);font-size:14px}
 /* zeeslag */
 .sea{display:grid;grid-template-columns:repeat(10,1fr);background:#0f6d8c;border-radius:12px;overflow:hidden;gap:1px;border:1px solid #0f6d8c;user-select:none;-webkit-user-select:none}
 .sea>*{aspect-ratio:1;background:#bfe6ee;min-height:0;display:grid;place-items:center;padding:0;border-radius:0}
@@ -111,14 +116,14 @@ async function call(a,x={}){
 }
 function take(j){
   S={names:j.names,pub:j.pub,games:j.games,finished:j.finished};
-  if(j.game?.done)over=j.game;
+  if(j.game?.done)over=j.game;else if(j.game&&j.games.length){const i=j.games.findIndex(g=>g.id===j.game.id);if(i>=0)j.games[i]=j.game}
   const n=S.games.filter(g=>g.needs.includes(me)).length;try{n?navigator.setAppBadge?.(n):navigator.clearAppBadge?.()}catch{}
 }
 let seq=0;
 async function refresh(){
   if(!key||busy||drag)return;const n=++seq;
   try{const j=await call('state');if(n!==seq||busy||drag)return;offline=false;take(j);
-    const id=gid();if(id&&me!==null&&!S.games.some(g=>g.id===id)&&over?.id!==id){const o=await call('game',{id});if(n!==seq||busy||drag)return;over=o.game}
+    const id=gid();if(id&&me!==null&&!S.games.some(g=>g.id===id)){const o=await call('game',{id});if(n!==seq||busy||drag)return;over=o.game}
     draw()}
   catch(e){if(n!==seq)return;if(e.error==='gone'){location.hash='';return}if(!offline){offline=true;draw()}}
 }
@@ -178,7 +183,7 @@ ${wait.length?`<section class="list">${mine.length?`<h3>Wachten op ${o}</h3>`:''
 ${pushCard()}
 <section class="list"><h2>Nieuw spel</h2><div class="new">${['regen','zee'].map(t=>`<button data-a="new" data-v="${t}" ${busy?'disabled':''}>${ART[t]}<span>${LABEL[t]}</span></button>`).join('')}</div></section>
 <section class="list"><h2>Gewonnen</h2><div class="duel">${[0,1].map(p=>`<div class="p${p}"><span>${esc(S.names[p])}</span><b>${win(p)}</b></div>`).join('')}</div>
-${S.finished.length?`<div class="card hist">${S.finished.slice(0,8).map(f=>`<div><i class="dot ${f.w<0?'':'p'+f.w}"></i><span class="grow">${LABEL[f.type]}: ${f.w<0?'gelijkspel':esc(S.names[f.w])+' wint'}${f.quit?' (opgegeven)':f.type==='regen'?`, ${Math.max(...f.score)}–${Math.min(...f.score)}`:''}</span><span class="soft">${new Date(f.t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>`:''}</section>`;
+${S.finished.length?`<div class="card hist">${S.finished.slice(0,8).map(f=>`<div><i class="dot ${f.w<0?'':'p'+f.w}"></i><span class="grow">${LABEL[f.type]}: ${f.w<0?'gelijkspel':esc(S.names[f.w])+' wint'}${f.quit?' (opgegeven)':f.type==='regen'?`, ${Math.max(...f.score)}–${Math.min(...f.score)}`:''}${f.stake&&f.w>=0?`<br><span class="soft">Inzet voor ${esc(S.names[1-f.w])}: ${esc(f.stake)}</span>`:''}</span><span class="soft">${new Date(f.t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>`:''}</section>`;
 }
 function sub(g){
   const l=g.log.at(-1),o=esc(S.names[other()]);
@@ -195,14 +200,31 @@ function game(g){
   const t=g.done?(g.sum.w===me?'Gewonnen!':g.sum.w<0?'Gelijkspel':`${o} wint`):my?'Jij bent!':`${o} is aan zet`;
   return`<div class="row">${ic('home','back','Terug')}<span class="grow" style="font-weight:800">${LABEL[g.type]}</span>${ic('rules','help','Spelregels')}</div><h1>${t}</h1>
 ${g.done?`${g.sum.quit?`<p>${g.sum.w===me?o+' gaf':'Je gaf'} op.</p>`:''}<button class="b wide" data-a="again" data-v="${g.type}" ${busy?'disabled':''}>Nog eens</button>`:''}
-${g.type==='regen'?regen(g,my):zee(g,my)}${g.done?'':`<button class="txt" data-a="quit" style="justify-self:center">Opgeven</button>`}`;
+${stakeCard(g)}${g.type==='regen'?regen(g,my):zee(g,my)}${g.done?'':`<button class="txt" data-a="quit" style="justify-self:center">Opgeven</button>`}`;
 }
 const dice=a=>`<div class="dice sm">${a.map(f=>`<span class="die sm" role="img" aria-label="${fname(f)}">${face(f)}</span>`).join('')}</div>`;
 const keptDice=k=>k.flatMap(x=>Array(x.n).fill(x.f));
-function regenLast(g){
-  const l=g.log.at(-1);if(!l)return'';const w=l.p===me?'Je':esc(S.names[l.p]),opp=l.p===me?esc(S.names[other()]):'jou';
-  const t=l.type==='steal'?`${w} pikte tegel ${l.tile} van ${opp}.`:l.type==='take'?`${w} nam tegel ${l.tile}.`:`${w} had pech${l.back?` en legde tegel ${l.back} terug`:''}.${l.gone?` Tegel ${l.gone} is uit het spel.`:''}`;
-  return`<div class="say"><b>${t}</b>${l.kept.length?dice(keptDice(l.kept)):''}${l.roll?`<span class="soft">Laatste worp, zonder nieuw cijfer:</span>${dice(l.roll)}`:''}</div>`;
+function turnText(g,l){
+  const w=l.p===me?'Je':esc(S.names[l.p]),opp=l.p===me?esc(S.names[other()]):'jou';
+  if(g.type==='zee')return shotText(l);
+  return l.type==='steal'?`${w} pikte tegel ${l.tile} van ${opp}.`:l.type==='take'?`${w} nam tegel ${l.tile}.`:`${w} had pech${l.back?` en legde tegel ${l.back} terug`:''}.${l.gone?` Tegel ${l.gone} is uit het spel.`:''}`;
+}
+function turnMore(g,l){
+  if(g.type==='zee')return`<span class="soft">${l.shots.map(s=>coord(s.c)+(s.sunk?' gezonken':s.hit?' raak':' mis')).join(', ')}</span>`;
+  return(l.kept.length?dice(keptDice(l.kept)):'')+(l.roll?`<span class="soft">Laatste worp, zonder nieuw cijfer:</span>${dice(l.roll)}`:'');
+}
+const reacts=l=>{const a=[0,1].filter(p=>l.r?.[p]);return a.length?`<div class="re">${a.map(p=>`<span class="p${p}" aria-label="${esc(S.names[p])}: ${esc(l.r[p].e+' '+l.r[p].m)}">${esc([l.r[p].e,l.r[p].m].filter(Boolean).join(' '))}</span>`).join('')}</div>`:''};
+function lastCard(g){
+  const l=g.log.at(-1);if(!l)return'';
+  return`<div class="say"><b>${turnText(g,l)}</b>${g.type==='regen'?turnMore(g,l):''}${reacts(l)}<div class="acts"><button class="txt" data-a="react" data-v="${l.n}" ${busy?'disabled':''}>${l.r?.[me]?'Reactie wijzigen':'Reageer'}</button><button class="txt" data-a="log">Verloop</button></div></div>`;
+}
+function stakeCard(g){
+  const k=g.stake,o=esc(S.names[other()]);if(!k)return'';const m=esc(k.m);
+  if(g.done)return k.ok&&g.sum.w>=0?`<div class="stake"><span>Inzet voor ${g.sum.w===me?o:'jou'}</span><b style="font:400 26px/1.1 var(--disp)">${m}</b></div>`:'';
+  if(k.ok===false)return'';
+  if(k.ok)return`<div class="stake"><b>Inzet voor de verliezer: ${m}</b></div>`;
+  return k.by===me?`<div class="stake"><b>Inzet voor de verliezer: ${m}</b><span>${o} moet nog akkoord gaan.</span></div>`
+    :`<div class="stake"><b>${o} stelt een inzet voor. De verliezer doet: ${m}</b><div class="row"><button class="b" data-a="stake" data-v="ja" ${busy?'disabled':''}>Akkoord</button><button class="b lite" data-a="stake" data-v="nee" ${busy?'disabled':''}>Liever niet</button></div></div>`;
 }
 function regen(g,my){
   const v=g.v,kept=new Set(v.kept.map(k=>k.f)),n=8-v.kept.reduce((a,k)=>a+k.n,0),op=my?v.options:[],o=esc(S.names[other()]);
@@ -214,7 +236,7 @@ ${my&&!v.roll&&!rolling?`${op.map(x=>`<button class="b wide" data-a="take" data-
 ${n?`<button class="b wide ${op.length?'lite':''}" data-a="roll" ${busy?'disabled':''}>Gooi ${n} ${n===1?'dobbelsteen':'dobbelstenen'}</button>`:''}
 ${v.kept.length&&!op.length?`<p class="soft">${!kept.has(6)?'Je hebt nog een worm nodig om te mogen stoppen.':v.sum<21?'Je hebt minstens 21 nodig om te stoppen.':'Er ligt geen tegel die je met dit totaal kunt nemen.'}</p>`:''}`:''}</section>`;
   const can=op.find(x=>x.from==='table')?.tile;
-  return`${turn}${regenLast(g)}
+  return`${turn}${lastCard(g)}
 <div class="side">${[me,other()].map(p=>{const t=v.tiles[p].at(-1);return`<div class="p${p}">${t?tile(t):'<div class="tile no"></div>'}<div><span>${p===me?'Jij':esc(S.names[p])}</span><b>${v.score[p]}</b><span>${v.score[p]===1?'worm':'wormen'}</span></div></div>`}).join('')}</div>
 <section class="card"><h3>Op tafel</h3><div class="tiles">${Array.from({length:16},(_,i)=>21+i).map(t=>tile(t,v.table.includes(t)?(t===can?'can':''):'gone')).join('')}</div></section>`;
 }
@@ -247,10 +269,10 @@ function zee(g,my){
   const lm=g.log.findLast(l=>l.p===me),lo=g.log.findLast(l=>l.p!==me),max=g.opt.mode==='salvo'?5:1;
   const attack=`<section class="card"><div class="row"><h3 class="grow">Zee van ${o}</h3>${my&&max>1?`<div class="ammo" role="img" aria-label="nog ${v.left} schoten">${Array.from({length:max},(_,i)=>`<i class="${i<v.left?'':'u'}"></i>`).join('')}</div>`:''}</div>
 ${board(v.mine,{fire:my,fresh:(my?v.cur:lm?.shots||[]).map(s=>s.c),rest:v.fleet})}${fleet(v.mine)}
-${my?`<button class="b wide" data-a="fire" ${aim===null||busy?'disabled':''}>${busy?'Vuur…':aim===null?'Kies een vakje':'Vuur op '+coord(aim)}</button>`:lm?`<p class="soft">${shotText(lm)}</p>`:''}</section>`;
-  const own=`<section class="card"><h3>Jouw zee</h3>${lo&&!(my&&!v.cur.length)?`<p class="soft">${shotText(lo)}</p>`:''}${board(v.theirs,{ships:v.ships||[],fresh:(my||g.done?lo?.shots||[]:v.cur).map(s=>s.c),small:true})}${fleet(v.theirs)}</section>`;
+${my?`<button class="b wide" data-a="fire" ${aim===null||busy?'disabled':''}>${busy?'Vuur…':aim===null?'Kies een vakje':'Vuur op '+coord(aim)}</button>`:''}</section>`;
+  const own=`<section class="card"><h3>Jouw zee</h3>${lo&&lo!==g.log.at(-1)?`<p class="soft">${shotText(lo)}</p>`:''}${board(v.theirs,{ships:v.ships||[],fresh:(my||g.done?lo?.shots||[]:v.cur).map(s=>s.c),small:true})}${fleet(v.theirs)}</section>`;
   if(!g.done&&!v.placed[other()])return`<p>${o} zet de schepen nog klaar.</p>`+own;
-  return(my&&lo&&!v.cur.length?`<p class="say"><b>${shotText(lo)}</b></p>`:'')+attack+own;
+  return g.done||my?lastCard(g)+attack+own:attack+lastCard(g)+own;
 }
 function putBoard(){
   const n={},en=ends(draft.map(cells));draft.forEach(s=>cells(s).forEach(c=>n[c]=(n[c]||0)+1));
@@ -278,7 +300,7 @@ function drop(e){
 addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 
 /* ---------- vensters ---------- */
-function modal(h){return new Promise(r=>{const d=$('#dlg');$('#dlgF').innerHTML=h;d.returnValue='';d.onclose=()=>r(d.returnValue);d.showModal();d.scrollTop=0})}
+function modal(h,quiet){return new Promise(r=>{const d=$('#dlg');$('#dlgF').innerHTML=h;d.returnValue='';d.onclose=()=>r(d.returnValue);d.showModal();if(quiet)document.activeElement?.blur();d.scrollTop=0})}
 const btn=(v,t,c='')=>`<button class="b wide ${c}" value="${v}" ${v==='ja'?'':'formnovalidate'}>${t}</button>`;
 const RULES={regen:`<h2>Regenwormen</h2><ul><li>Gooi en kies één cijfer. Je legt al die dobbelstenen opzij. Elk cijfer mag je maar één keer kiezen.</li><li>Gooi verder met de rest of stop. Een worm telt voor 5.</li><li>Stoppen mag met minstens 21 punten en minstens één worm.</li><li>Je neemt de tegel met jouw totaal, of de eerste lagere die er ligt.</li><li>Gooi je precies de bovenste tegel van de ander? Dan mag je hem pikken.</li><li>Kun je geen nieuw cijfer kiezen, of kun je op het einde geen tegel nemen? Dan leg je je bovenste tegel terug. De hoogste tegel op tafel gaat uit het spel, tenzij je die net teruglegde.</li><li>Zijn alle tegels weg, dan wint wie de meeste wormen heeft. Bij gelijke stand telt de hoogste tegel.</li></ul>`,
 zee:`<h2>Zeeslag</h2><ul><li>Elk verstopt vijf schepen: 5, 4, 3, 3 en 2 vakjes lang. Ze mogen elkaar raken, maar niet overlappen.</li><li>Salvo: je schiet vijf keer per beurt.</li><li>Klassiek: je schiet één keer, en bij raak nog eens.</li><li>Wie eerst alle schepen van de ander laat zinken, wint.</li></ul>`};
@@ -306,8 +328,23 @@ navigator.serviceWorker?.addEventListener('message',refresh);
 /* ---------- knoppen ---------- */
 const cur=()=>S?.games.find(g=>g.id===gid());
 async function fresh(type){
-  let opt;if(type==='zee'){const mode=await modal(`<h2>Zeeslag</h2>${btn('salvo','Salvo')}<p class="soft">Vijf schoten per beurt. Gaat vlot vooruit.</p>${btn('klassiek','Klassiek')}<p class="soft">Eén schot per beurt, en bij raak nog eens. Kan weken duren.</p>${btn('','Annuleren','lite')}`);if(!mode)return;opt={mode}}
-  const j=await act('new',{type,opt});if(j)location.hash='#g/'+j.id;
+  const g=gid()&&over?.id===gid()?over:null;
+  const mode=await modal(`<h2>${LABEL[type]}</h2><button value="${type==='zee'?'salvo':'start'}" hidden></button><label>Inzet voor de verliezer<input id="stk" maxlength="60" autocomplete="off" placeholder="Koken, de afwas… (mag leeg)" value="${esc(g?.stake?.m)}"></label>${type==='zee'?`${btn('salvo','Salvo')}<p class="soft">Vijf schoten per beurt. Gaat vlot vooruit.</p>${btn('klassiek','Klassiek')}<p class="soft">Eén schot per beurt, en bij raak nog eens. Kan weken duren.</p>`:btn('start','Start')}${btn('','Annuleren','lite')}`,true);
+  if(!mode)return;const j=await act('new',{type,opt:{mode},stake:$('#stk').value});if(j)location.hash='#g/'+j.id;
+}
+const now=()=>cur()||(over?.id===gid()?over:null);
+async function react(n){
+  const l=now()?.log.find(l=>l.n===n),id=gid();if(!l)return;const old=l.r?.[me];
+  const v=await modal(`<h2>Reageer</h2><p class="soft">${turnText(now(),l)}</p><button value="tekst" hidden></button><div class="emo">${EMO.map(([e,t])=>`<button value="${e}" aria-label="${t}" class="${old?.e===e?'on':''}">${e}</button>`).join('')}</div><label>Berichtje (mag leeg)<input id="msg" maxlength="80" autocomplete="off" value="${esc(old?.m)}"></label>${btn('tekst','Versturen')}${old?btn('weg','Reactie weghalen','lite'):''}${btn('','Annuleren','lite')}`,true);
+  if(!v)return;const m=$('#msg').value.trim();if(v==='tekst'&&!m&&!old?.e)return toast('Kies een emoji of typ iets.');
+  const j=await act('react',{id,n,e:v==='weg'?'':v==='tekst'?old?.e||'':v,m:v==='weg'?'':m});if(j&&v!=='weg')toast('Reactie verstuurd.');
+}
+const EMO=[['😂','lachen'],['😱','schrikken'],['😡','boos'],['👏','applaus'],['❤️','hartje'],['🍀','geluk']];
+const when=t=>new Date(t).toLocaleString('nl-BE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+async function showLog(){
+  const g=now();if(!g)return;
+  const v=await modal(`<h2>Verloop</h2><p class="soft">De nieuwste beurt staat bovenaan. Tik op een beurt om te reageren.</p><div class="log">${[...g.log].reverse().map(l=>`<button value="${l.n}" class="q${l.p}"><b>${turnText(g,l)}</b>${turnMore(g,l)}${reacts(l)}${l.t?`<time>${when(l.t)}</time>`:''}</button>`).join('')}</div>${btn('','Sluiten','lite')}`);
+  if(v)react(+v);
 }
 const A={
   go:v=>{location.hash='#g/'+v},home:()=>{location.hash=''},new:fresh,again:fresh,
@@ -319,6 +356,7 @@ const A={
     const s=j.game.v.cur.at(-1)||j.game.log.at(-1).shots.at(-1);toast(s.sunk?`Gezonken! Een schip van ${s.sunk}.`:s.hit?'Raak!':'Mis.')},
   shuffle:()=>{draft=randomFleet();draw()},
   place:async()=>{const j=await mv(cur(),{do:'place',ships:draft.map(cells)});if(j){draft=null;draw()}},
+  react:v=>react(+v),log:showLog,stake:v=>act('stake',{id:gid(),ok:v==='ja'}),
   rules:()=>modal(RULES[(cur()||over).type]+btn('','Sluiten','lite')),
   quit:async()=>{if(await modal(`<h2>Opgeven?</h2><p>${esc(S.names[other()])} wint dan dit spel.</p>${btn('ja','Opgeven','bad')}${btn('','Verder spelen','lite')}`)){const g=cur();if(g)mv(g,{do:'quit'})}},
   nopush:()=>{ls.set('nopush',1);draw()},

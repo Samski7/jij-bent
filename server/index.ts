@@ -113,20 +113,35 @@ const zee = {
 };
 
 const GAMES = { regen, zee }, LABEL = { regen: 'Regenwormen', zee: 'Zeeslag' };
-const finish = (g, w, sc) => { g.done = true; g.sum = { type: g.type, w, score: sc, t: Date.now() }; };
-export function create(type, opt, by) {
+const finish = (g, w, sc) => { g.done = true; g.sum = { type: g.type, w, score: sc, t: Date.now(), ...(g.stake?.ok ? { stake: g.stake.m } : {}) }; };
+const line = (m, n) => [...String(m ?? '').replace(/\s+/g, ' ').trim()].slice(0, n).join('');
+export const EMOJI = ['😂', '😱', '😡', '👏', '❤️', '🍀'];
+export function create(type, opt, by, stake) {
   if (!Object.hasOwn(GAMES, type)) no();
-  const g = { type, opt: type === 'zee' ? { mode: opt?.mode === 'klassiek' ? 'klassiek' : 'salvo' } : {}, turn: rnd(2), by, done: false, log: [], created: Date.now(), at: Date.now() };
+  const g = { type, opt: type === 'zee' ? { mode: opt?.mode === 'klassiek' ? 'klassiek' : 'salvo' } : {}, turn: rnd(2), by, rev: 1, stake: line(stake, 60) ? { m: line(stake, 60), by, ok: null } : null, done: false, log: [], created: Date.now(), at: Date.now() };
   GAMES[type].start(g); return g;
 }
+// Elke beurt krijgt een vast nummer (voor reacties); rev telt enkel zetten, zodat een reactie de zet van de ander nooit blokkeert.
+const norm = d => { const g = d.body; g.rev ??= d.ver; g.log.forEach((l, i) => { l.n ??= i; }); return d; };
 export const needs = g => g.done ? [] : GAMES[g.type].needs(g);
 export function move(g, p, m) {
   if (g.done) no();
   if (m?.do === 'quit') { finish(g, other(p), null); g.sum.quit = true; }
   else { if (!m || !needs(g).includes(p)) no(); GAMES[g.type].move(g, p, m); }
-  g.log = g.log.slice(-30); g.at = Date.now();
+  g.log.forEach((l, i) => { if (l.n === undefined) { l.n = i ? g.log[i - 1].n + 1 : 0; l.t = Date.now(); } });
+  g.log = g.log.slice(-120); g.at = Date.now(); g.rev = (g.rev ?? 1) + 1;
 }
-export const view = (g, p) => ({ type: g.type, opt: g.opt, turn: g.turn, by: g.by, done: g.done, sum: g.sum, log: g.log, at: g.at, needs: needs(g), v: GAMES[g.type].view(g, p) });
+// Reactie op een beurt: één per speler, een lege reactie haalt ze weg.
+export function react(g, p, b) {
+  const l = g.log.find(l => l.n === b.n) ?? no(), e = EMOJI.includes(b.e) ? b.e : '', m = line(b.m, 80), old = l.r?.[p];
+  l.r = { ...l.r }; if (e || m) l.r[p] = { e, m }; else delete l.r[p];
+  return !!(e || m) && (old?.e !== e || old?.m !== m);
+}
+export function answer(g, p, ok) {
+  if (!g.stake || g.stake.ok !== null || g.stake.by === p || g.done) no();
+  g.stake.ok = ok === true;
+}
+export const view = (g, p) => ({ ver: g.rev, stake: g.stake ?? null, type: g.type, opt: g.opt, turn: g.turn, by: g.by, done: g.done, sum: g.sum, log: g.log, at: g.at, needs: needs(g), v: GAMES[g.type].view(g, p) });
 
 /* ---------- pushmeldingen (RFC 8291 + VAPID) ---------- */
 const EC = { name: 'ECDH', namedCurve: 'P-256' }, SIG = { name: 'ECDSA', namedCurve: 'P-256' };
@@ -178,7 +193,7 @@ async function tooMany(store, k, max, ms) {
 async function state(store, p) {
   const [pl, act, fin, v] = await Promise.all([store.get('players'), store.active(), store.finished(), vapid(store)]);
   return { ok: true, names: pl?.body.names ?? null, pub: v.pub, finished: fin,
-    games: p === null ? [] : act.map(d => ({ id: d.k.slice(5), ver: d.ver, ...view(d.body, p) })) };
+    games: p === null ? [] : act.map(d => ({ id: d.k.slice(5), ...view(norm(d).body, p) })) };
 }
 export async function handle(store, b, ip, later) {
   try {
@@ -203,6 +218,13 @@ export async function handle(store, b, ip, later) {
     if (b.a === 'unsub') { await store.del('sub/' + await sha(String(b.endpoint))); return { ok: true }; }
     if (p === null) no();
     const names = (await store.get('players'))?.body.names ?? no();
+    const change = async (id, f) => {
+      for (let i = 0; i < 5; i++) {
+        const k = 'game/' + String(id), d = /^[a-f0-9]{8}$/.test(id) ? await store.get(k) : null; if (!d) no('gone');
+        const g = norm(d).body; f(g); if (await store.cas(k, d.ver, g)) return g;
+      }
+      no('stale');
+    };
     const ping = (id, title, body, q = other(p)) => later(notify(store, q, { title, body, id }).catch(e => console.error('push', String(e))));
     if (b.a === 'sub') {
       const s = b.sub; if (!s || !pushHost(s.endpoint) || !s.keys?.p256dh || !s.keys?.auth || JSON.stringify(s).length > 2000) no();
@@ -213,25 +235,29 @@ export async function handle(store, b, ip, later) {
     }
     if (b.a === 'new') {
       if ((await store.active()).length >= 8) no('full');
-      const g = create(b.type, b.opt, p), id = crypto.randomUUID().slice(0, 8);
+      const g = create(b.type, b.opt, p, b.stake), id = crypto.randomUUID().slice(0, 8);
       if (!await store.add('game/' + id, g)) no('stale');
       const q = needs(g).includes(other(p));
-      ping(id, q ? 'Jij bent!' : 'Nieuw spel', `${names[p]} startte ${LABEL[g.type]}. ` + (g.type === 'zee' ? 'Zet je schepen klaar.' : q ? 'Jij mag beginnen.' : `${names[p]} begint.`));
+      ping(id, q ? 'Jij bent!' : 'Nieuw spel', `${names[p]} startte ${LABEL[g.type]}. ` + (g.type === 'zee' ? 'Zet je schepen klaar.' : q ? 'Jij mag beginnen.' : `${names[p]} begint.`) + (g.stake ? ` Inzet voor de verliezer: ${g.stake.m}` : ''));
       return { ...await state(store, p), id };
     }
     if (b.a === 'move') {
-      const k = 'game/' + String(b.id), d = /^[a-f0-9]{8}$/.test(b.id) ? await store.get(k) : null;
-      if (!d) no('gone'); if (d.ver !== b.ver) no('stale');
-      const g = d.body, o = other(p), before = needs(g).includes(o); move(g, p, b.m);
-      if (!await store.cas(k, d.ver, g)) no('stale');
+      const o = other(p); let before;
+      const g = await change(b.id, g => { if (g.rev !== b.ver) no('stale'); before = needs(g).includes(o); move(g, p, b.m); });
       const txt = () => GAMES[g.type].text(g, p, names[p]);
       if (g.done) ping(b.id, g.sum.w === o ? 'Gewonnen!' : g.sum.w === p ? 'Verloren' : 'Gelijkspel', `${LABEL[g.type]}: ` + (g.sum.quit ? `${names[p]} geeft op.` : g.sum.w === o ? 'jij bent de winnaar.' : g.sum.w === p ? `${names[p]} wint.` : 'niemand wint.'));
       else if (!before && needs(g).includes(o)) ping(b.id, 'Jij bent!', `${LABEL[g.type]}: ${txt()}`);
-      return { ...await state(store, p), game: { id: b.id, ver: d.ver + 1, ...view(g, p) } };
+      return { ...await state(store, p), game: { id: b.id, ...view(g, p) } };
+    }
+    if (b.a === 'react' || b.a === 'stake') {
+      let tell = true;
+      const g = await change(b.id, g => { if (b.a === 'react') tell = react(g, p, b); else answer(g, p, b.ok); }), r = b.a === 'react' && g.log.find(l => l.n === b.n).r[p];
+      if (tell) ping(b.id, needs(g).includes(other(p)) ? 'Jij bent!' : LABEL[g.type], r ? `${names[p]}: ${[r.e, r.m].filter(Boolean).join(' ')}` : `${names[p]} ${g.stake.ok ? 'gaat akkoord met de inzet' : 'wil niet spelen voor de inzet'}: ${g.stake.m}`);
+      return { ...await state(store, p), game: { id: b.id, ...view(g, p) } };
     }
     if (b.a === 'game') {
       const d = /^[a-f0-9]{8}$/.test(b.id) ? await store.get('game/' + b.id) : null; if (!d) no('gone');
-      return { ok: true, game: { id: b.id, ver: d.ver, ...view(d.body, p) } };
+      return { ok: true, game: { id: b.id, ...view(norm(d).body, p) } };
     }
     no();
   } catch (e) { if (!e?.error) { console.error(e); return { ok: false, error: 'server' }; } return { ok: false, error: e.error }; }
@@ -250,7 +276,7 @@ function supabase(url, key) {
     get: async k => (await q(is(k) + '&select=k,body,ver'))[0] ?? null,
     list: p => q(`?k=like.${encodeURIComponent(p + '*')}&select=k,body,ver`),
     active: () => q('?k=like.game%2F*&body->>done=eq.false&select=k,body,ver&order=updated.desc'),
-    finished: async () => (await q('?k=like.game%2F*&body->>done=eq.true&select=k,sum:body->sum&order=updated.desc&limit=1000')).map(d => ({ id: d.k.slice(5), ...d.sum })),
+    finished: async () => (await q('?k=like.game%2F*&body->>done=eq.true&select=k,sum:body->sum&order=updated.desc&limit=1000')).map(d => ({ id: d.k.slice(5), ...d.sum })).sort((a, b) => b.t - a.t),
     add: async (k, body) => (await q('?on_conflict=k&select=k', 'POST', { k, body }, 'return=representation,resolution=ignore-duplicates')).length > 0,
     cas: async (k, ver, body) => (await q(is(k) + `&ver=eq.${ver}&select=k`, 'PATCH', { body, ver: ver + 1, updated: new Date().toISOString() }, 'return=representation')).length > 0,
     del: k => q(is(k), 'DELETE'),

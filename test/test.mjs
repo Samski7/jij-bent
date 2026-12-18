@@ -73,4 +73,24 @@ assert.deepEqual(twee.map(x => x.error ?? 'ok').sort(), ['ok', 'stale'], 'dubbel
 assert.equal((await call('sub', { sub: { endpoint: 'https://evil.example/x', keys: { p256dh: 'a', auth: 'b' } } })).error, 'rule');
 const q = await call('move', { id: n1.id, ver: 2, m: { do: 'quit' } }); assert.equal(q.game.sum.w, 1); assert.equal(q.games.length, 0); assert.equal(q.finished.length, 1);
 assert.equal((await call('new', { type: 'constructor' })).error, 'rule');
+
+// Inzet, reacties en verloop
+let s = await call('new', { type: 'zee', stake: '  de   afwas <b> ' }); let id = s.id; const G = () => s.games.find(x => x.id === id);
+assert.deepEqual(G().stake, { m: 'de afwas <b>', by: 0, ok: null });
+assert.equal((await call('stake', { id, ok: true })).error, 'rule', 'eigen inzet kun je niet zelf goedkeuren');
+s = await call('stake', { id, ok: true, p: 1 }); assert.equal(G().stake.ok, true); assert.equal((await call('stake', { id, ok: false, p: 1 })).error, 'rule');
+const v0 = G().ver; await call('move', { id, ver: v0, m: { do: 'place', ships: fleet() } }); s = await call('move', { id, ver: v0 + 1, p: 1, m: { do: 'place', ships: fleet() } });
+let who = G().turn; for (let c = 0; c < 5; c++) s = await call('move', { id, ver: G().ver, p: who, m: { do: 'shoot', c } });
+assert.equal(G().log.length, 1); assert.equal(G().log[0].n, 0); assert.ok(G().log[0].t);
+const ver = G().ver, lang = '😂'.repeat(200);
+s = await call('react', { id, n: 0, e: '😂', m: lang }); assert.deepEqual(G().log[0].r[0], { e: '😂', m: '😂'.repeat(80) }); assert.equal(G().ver, ver);
+assert.equal((await call('react', { id, n: 7, e: '😂' })).error, 'rule');
+const [zet, re] = await Promise.all([call('move', { id, ver, p: 1 - who, m: { do: 'shoot', c: 50 } }), call('react', { id, p: 1, n: 0, e: 'x', m: 'hoi' })]);
+assert.ok(zet.ok && re.ok, 'reactie en zet tegelijk'); s = await call('state'); assert.deepEqual(G().log[0].r[1], { e: '', m: 'hoi' }); assert.equal(G().v.cur.length, 1);
+s = await call('react', { id, n: 0 }); assert.equal(G().log[0].r[0], undefined);
+s = await call('move', { id, ver: G().ver, m: { do: 'quit' } }); assert.equal(s.finished[0].stake, 'de afwas <b>');
+assert.ok((await call('react', { id, n: 0, e: '👏' })).ok, 'reageren na het einde');
+s = await call('new', { type: 'regen', stake: 'koken' }); id = s.id; s = await call('move', { id, ver: 1, m: { do: 'quit' } }); assert.equal(s.finished[0].stake, undefined, 'zonder akkoord geen inzet');
+s = await call('new', { type: 'regen' }); id = s.id; const oud = st.M.get('game/' + id); delete oud.body.rev; delete oud.body.stake; oud.body.log = [{ p: 0, type: 'bust', kept: [], sum: 0 }]; oud.ver = 9;
+s = await call('state'); assert.equal(G().ver, 9); assert.equal(G().log[0].n, 0); assert.ok((await call('move', { id, ver: 9, p: G().turn, m: { do: 'roll' } })).ok, 'lopend spel van voor de update');
 console.log('verzoeken ok');
