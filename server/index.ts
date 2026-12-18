@@ -1,0 +1,272 @@
+// Jij Bent: server (Supabase Edge Function). Gooit de dobbelstenen, bewaakt de regels,
+// houdt de schepen van de tegenspeler geheim en verstuurt de pushmeldingen. Geen externe pakketten.
+const SITE = 'https://samski7.github.io/jij-bent/';
+
+/* ---------- hulpjes ---------- */
+const rnd = n => { const a = new Uint32Array(1), max = 2 ** 32 - 2 ** 32 % n; do crypto.getRandomValues(a); while (a[0] >= max); return a[0] % n; };
+const other = p => 1 - p;
+const no = (error = 'rule') => { throw { error }; };
+const enc = new TextEncoder();
+const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const cat = (...a) => { const r = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of a) { r.set(x, o); o += x.length; } return r; };
+const sha = async s => b64(await crypto.subtle.digest('SHA-256', enc.encode(s))).slice(0, 32);
+
+/* ---------- regenwormen: zijde 6 is de worm, die 5 punten telt ---------- */
+export const worms = t => Math.floor((t - 21) / 4) + 1;
+const total = kept => kept.reduce((s, k) => s + Math.min(k.f, 5) * k.n, 0);
+const score = tiles => tiles.reduce((s, t) => s + worms(t), 0);
+export function options(s, p) {
+  const sum = total(s.kept), r = [];
+  if (s.roll || sum < 21 || !s.kept.some(k => k.f === 6)) return r;
+  if (s.tiles[other(p)].at(-1) === sum) r.push({ from: 'opp', tile: sum });
+  const t = s.table.filter(x => x <= sum).at(-1);
+  if (t) r.push({ from: 'table', tile: t });
+  return r;
+}
+const regen = {
+  start: g => { g.s = { table: Array.from({ length: 16 }, (_, i) => 21 + i), gone: [], tiles: [[], []], kept: [], roll: null }; },
+  needs: g => [g.turn],
+  view: g => ({ ...g.s, sum: total(g.s.kept), options: options(g.s, g.turn), score: g.s.tiles.map(score) }),
+  move(g, p, m) {
+    const s = g.s, left = 8 - s.kept.reduce((n, k) => n + k.n, 0);
+    const end = e => {
+      g.log.push({ p, kept: s.kept, sum: total(s.kept), ...e });
+      s.kept = []; s.roll = null; g.turn = other(p);
+      if (s.table.length) return;
+      const [a, b] = s.tiles.map(score), top = s.tiles.map(t => Math.max(0, ...t));
+      finish(g, a !== b ? (a > b ? 0 : 1) : top[0] !== top[1] ? (top[0] > top[1] ? 0 : 1) : -1, [a, b]);
+    };
+    const bust = () => {
+      const roll = s.roll, back = s.tiles[p].pop() ?? null;
+      if (back) s.table = [...s.table, back].sort((a, b) => a - b);
+      let gone = null;
+      if (s.table.at(-1) !== back) { gone = s.table.pop(); s.gone.push(gone); }
+      end({ type: 'bust', roll, back, gone });
+    };
+    if (m.do === 'roll') {
+      if (s.roll || !left) no();
+      s.roll = Array.from({ length: left }, () => rnd(6) + 1);
+      if (s.roll.every(d => s.kept.some(k => k.f === d))) bust();
+    } else if (m.do === 'keep') {
+      const n = s.roll?.filter(d => d === m.f).length;
+      if (!n || s.kept.some(k => k.f === m.f)) no();
+      s.kept.push({ f: m.f, n }); s.roll = null;
+      if (n === left && !options(s, p).length) bust();
+    } else if (m.do === 'take') {
+      const o = options(s, p).find(o => o.from === m.from) ?? no();
+      if (o.from === 'opp') s.tiles[other(p)].pop(); else s.table = s.table.filter(t => t !== o.tile);
+      s.tiles[p].push(o.tile);
+      end({ type: o.from === 'opp' ? 'steal' : 'take', tile: o.tile });
+    } else no();
+  },
+  text: (g, p, n) => { const l = g.log.at(-1);
+    return l?.type === 'steal' ? `${n} heeft je tegel ${l.tile} gepikt!` : l?.type === 'take' ? `${n} nam tegel ${l.tile}.` : `${n} had pech en pakte niets.`; },
+};
+
+/* ---------- zeeslag: vakje = rij * 10 + kolom ---------- */
+export const FLEET = [5, 4, 3, 3, 2];
+export const SALVO = 5;
+function fleetOk(ships) {
+  if (!Array.isArray(ships) || ships.length !== FLEET.length) return false;
+  const seen = new Set();
+  return ships.every((c, i) => {
+    if (!Array.isArray(c) || c.length !== FLEET[i] || !c.every(x => Number.isInteger(x) && x >= 0 && x < 100)) return false;
+    const step = c[1] - c[0];
+    if (step !== 1 && step !== 10) return false;
+    if (c.some((x, j) => j && x - c[j - 1] !== step) || (step === 1 && Math.floor(c[0] / 10) !== Math.floor(c.at(-1) / 10))) return false;
+    return c.every(x => !seen.has(x) && seen.add(x));
+  });
+}
+const sunk = (g, p) => (g.s.ships[p] ?? []).filter(c => c.every(x => g.s.shots[other(p)].includes(x)));
+const zee = {
+  start(g) { g.s = { ships: [null, null], shots: [[], []], cur: [], left: g.opt.mode === 'salvo' ? SALVO : 1 }; },
+  needs: g => g.s.ships.includes(null) ? [0, 1].filter(p => !g.s.ships[p]) : [g.turn],
+  view(g, p) {
+    const s = g.s, o = other(p), hits = q => s.shots[q].filter(c => s.ships[other(q)].some(x => x.includes(c)));
+    return { placed: s.ships.map(Boolean), ships: s.ships[p], cur: s.cur, left: s.left,
+      mine: { shots: s.shots[p], hits: hits(p), sunk: sunk(g, o) }, theirs: { shots: s.shots[o], hits: hits(o), sunk: sunk(g, p) },
+      fleet: g.done ? s.ships[o] : null };
+  },
+  move(g, p, m) {
+    const s = g.s, o = other(p);
+    if (m.do === 'place') {
+      if (s.ships[p] || !fleetOk(m.ships)) no();
+      s.ships[p] = m.ships;
+    } else if (m.do === 'shoot') {
+      if (s.ships.includes(null) || !Number.isInteger(m.c) || m.c < 0 || m.c > 99 || s.shots[p].includes(m.c)) no();
+      s.shots[p].push(m.c);
+      const ship = s.ships[o].find(c => c.includes(m.c)), dead = !!ship && sunk(g, o).includes(ship);
+      s.cur.push({ c: m.c, hit: !!ship, sunk: dead ? ship.length : 0 });
+      const won = sunk(g, o).length === FLEET.length;
+      if (won || (g.opt.mode === 'salvo' ? !--s.left : !ship)) {
+        g.log.push({ p, shots: s.cur }); s.cur = []; s.left = g.opt.mode === 'salvo' ? SALVO : 1; g.turn = o;
+        if (won) finish(g, p, [sunk(g, 1).length, sunk(g, 0).length]);
+      }
+    } else no();
+  },
+  text(g, p, n) {
+    const l = g.log.at(-1); if (!l) return `${n} heeft de vloot klaar.`;
+    const h = l.shots.filter(x => x.hit).length, d = l.shots.filter(x => x.sunk).length;
+    return d ? `${n} heeft ${d === 1 ? 'een schip' : d + ' schepen'} van je gezonken!` : h ? `${n} raakte je ${h} keer.` : `${n} schoot in het water.`;
+  },
+};
+
+const GAMES = { regen, zee }, LABEL = { regen: 'Regenwormen', zee: 'Zeeslag' };
+const finish = (g, w, sc) => { g.done = true; g.sum = { type: g.type, w, score: sc, t: Date.now() }; };
+export function create(type, opt, by) {
+  if (!Object.hasOwn(GAMES, type)) no();
+  const g = { type, opt: type === 'zee' ? { mode: opt?.mode === 'klassiek' ? 'klassiek' : 'salvo' } : {}, turn: rnd(2), by, done: false, log: [], created: Date.now(), at: Date.now() };
+  GAMES[type].start(g); return g;
+}
+export const needs = g => g.done ? [] : GAMES[g.type].needs(g);
+export function move(g, p, m) {
+  if (g.done) no();
+  if (m?.do === 'quit') { finish(g, other(p), null); g.sum.quit = true; }
+  else { if (!m || !needs(g).includes(p)) no(); GAMES[g.type].move(g, p, m); }
+  g.log = g.log.slice(-30); g.at = Date.now();
+}
+export const view = (g, p) => ({ type: g.type, opt: g.opt, turn: g.turn, by: g.by, done: g.done, sum: g.sum, log: g.log, at: g.at, needs: needs(g), v: GAMES[g.type].view(g, p) });
+
+/* ---------- pushmeldingen (RFC 8291 + VAPID) ---------- */
+const EC = { name: 'ECDH', namedCurve: 'P-256' }, SIG = { name: 'ECDSA', namedCurve: 'P-256' };
+async function hkdf(salt, ikm, info, n) {
+  const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, k, n * 8));
+}
+export async function encrypt(sub, text) {
+  const ua = unb64(sub.keys.p256dh), auth = unb64(sub.keys.auth), salt = crypto.getRandomValues(new Uint8Array(16));
+  const me = await crypto.subtle.generateKey(EC, true, ['deriveBits']), pub = new Uint8Array(await crypto.subtle.exportKey('raw', me.publicKey));
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', ua, EC, false, []) }, me.privateKey, 256));
+  const ikm = await hkdf(auth, shared, cat(enc.encode('WebPush: info\0'), ua, pub), 32);
+  const key = await hkdf(salt, ikm, enc.encode('Content-Encoding: aes128gcm\0'), 16), iv = await hkdf(salt, ikm, enc.encode('Content-Encoding: nonce\0'), 12);
+  const body = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt']), cat(enc.encode(text), new Uint8Array([2])));
+  return cat(salt, new Uint8Array([0, 0, 16, 0, 65]), pub, new Uint8Array(body));
+}
+async function vapid(store) {
+  let d = await store.get('vapid');
+  if (!d) {
+    const k = await crypto.subtle.generateKey(SIG, true, ['sign', 'verify']);
+    await store.add('vapid', { pub: b64(await crypto.subtle.exportKey('raw', k.publicKey)), jwk: await crypto.subtle.exportKey('jwk', k.privateKey) });
+    d = await store.get('vapid');
+  }
+  return d.body;
+}
+// Enkel echte pushdiensten, zodat niemand de server naar een willekeurig adres kan laten surfen.
+const pushHost = u => { try { const x = new URL(u); return x.protocol === 'https:' && !x.port && /(^|\.)(googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/.test(x.hostname); } catch { return false; } };
+async function notify(store, p, msg) {
+  const subs = (await store.list('sub/')).filter(d => d.body.p === p); if (!subs.length) return;
+  const v = await vapid(store), key = await crypto.subtle.importKey('jwk', v.jwk, SIG, false, ['sign']);
+  await Promise.allSettled(subs.map(async d => {
+    const s = d.body.sub, t = [{ typ: 'JWT', alg: 'ES256' }, { aud: new URL(s.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: SITE }].map(x => b64(enc.encode(JSON.stringify(x)))).join('.');
+    const sig = b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(t)));
+    const r = await fetch(s.endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000), body: await encrypt(s, JSON.stringify(msg)),
+      headers: { authorization: `vapid t=${t}.${sig}, k=${v.pub}`, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '259200', urgency: 'high' } });
+    if (r.status === 404 || r.status === 410) await store.del(d.k);
+    else if (!r.ok) console.error('push', r.status, (await r.text()).slice(0, 200));
+  }));
+}
+
+/* ---------- verzoeken ---------- */
+async function tooMany(store, k, max, ms) {
+  for (let i = 0; i < 5; i++) {
+    const d = await store.get(k), fresh = !d || Date.now() - d.body.since > ms, b = fresh ? { n: 1, since: Date.now() } : { n: d.body.n + 1, since: d.body.since };
+    if (d ? await store.cas(k, d.ver, b) : await store.add(k, b)) return b.n > max;
+  }
+  return true;
+}
+async function state(store, p) {
+  const [pl, act, fin, v] = await Promise.all([store.get('players'), store.active(), store.finished(), vapid(store)]);
+  return { ok: true, names: pl?.body.names ?? null, pub: v.pub, finished: fin,
+    games: p === null ? [] : act.map(d => ({ id: d.k.slice(5), ver: d.ver, ...view(d.body, p) })) };
+}
+export async function handle(store, b, ip, later) {
+  try {
+    if (b.a === 'open') {
+      const k = 'try/' + await sha(ip);
+      if (await tooMany(store, k, 10, 9e5)) no('wait');
+      const app = (await store.get('app')).body;
+      if (typeof b.code !== 'string' || b.code !== app.code) { if (await tooMany(store, 'try/all', 100, 36e5)) no('wait'); no('code'); }
+      await store.del(k); return { ok: true, key: app.key };
+    }
+    const app = (await store.get('app')).body;
+    if (typeof b.key !== 'string' || b.key !== app.key) no('key');
+    const p = b.p === 0 || b.p === 1 ? b.p : null;
+    if (b.a === 'state') return await state(store, p);
+    if (b.a === 'names') {
+      const names = Array.isArray(b.names) && b.names.length === 2 ? b.names.map(n => String(n).trim().slice(0, 16)) : no();
+      if (names.some(n => !n) || names[0].toLowerCase() === names[1].toLowerCase()) no();
+      const d = await store.get('players');
+      if (!(d ? await store.cas('players', d.ver, { names }) : await store.add('players', { names }))) no('stale');
+      return await state(store, p);
+    }
+    if (b.a === 'unsub') { await store.del('sub/' + await sha(String(b.endpoint))); return { ok: true }; }
+    if (p === null) no();
+    const names = (await store.get('players'))?.body.names ?? no();
+    const ping = (id, title, body, q = other(p)) => later(notify(store, q, { title, body, id }).catch(e => console.error('push', String(e))));
+    if (b.a === 'sub') {
+      const s = b.sub; if (!s || !pushHost(s.endpoint) || !s.keys?.p256dh || !s.keys?.auth || JSON.stringify(s).length > 2000) no();
+      const k = 'sub/' + await sha(s.endpoint), old = await store.get(k), body = { p, sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } } };
+      if (!old && (await store.list('sub/')).length >= 12) no('full');
+      old ? await store.cas(k, old.ver, body) : await store.add(k, body);
+      return { ok: true };
+    }
+    if (b.a === 'new') {
+      if ((await store.active()).length >= 8) no('full');
+      const g = create(b.type, b.opt, p), id = crypto.randomUUID().slice(0, 8);
+      if (!await store.add('game/' + id, g)) no('stale');
+      const q = needs(g).includes(other(p));
+      ping(id, q ? 'Jij bent!' : 'Nieuw spel', `${names[p]} startte ${LABEL[g.type]}. ` + (g.type === 'zee' ? 'Zet je schepen klaar.' : q ? 'Jij mag beginnen.' : `${names[p]} begint.`));
+      return { ...await state(store, p), id };
+    }
+    if (b.a === 'move') {
+      const k = 'game/' + String(b.id), d = /^[a-f0-9]{8}$/.test(b.id) ? await store.get(k) : null;
+      if (!d) no('gone'); if (d.ver !== b.ver) no('stale');
+      const g = d.body, o = other(p), before = needs(g).includes(o); move(g, p, b.m);
+      if (!await store.cas(k, d.ver, g)) no('stale');
+      const txt = () => GAMES[g.type].text(g, p, names[p]);
+      if (g.done) ping(b.id, g.sum.w === o ? 'Gewonnen!' : g.sum.w === p ? 'Verloren' : 'Gelijkspel', `${LABEL[g.type]}: ` + (g.sum.quit ? `${names[p]} geeft op.` : g.sum.w === o ? 'jij bent de winnaar.' : g.sum.w === p ? `${names[p]} wint.` : 'niemand wint.'));
+      else if (!before && needs(g).includes(o)) ping(b.id, 'Jij bent!', `${LABEL[g.type]}: ${txt()}`);
+      return { ...await state(store, p), game: { id: b.id, ver: d.ver + 1, ...view(g, p) } };
+    }
+    if (b.a === 'game') {
+      const d = /^[a-f0-9]{8}$/.test(b.id) ? await store.get('game/' + b.id) : null; if (!d) no('gone');
+      return { ok: true, game: { id: b.id, ver: d.ver, ...view(d.body, p) } };
+    }
+    no();
+  } catch (e) { if (!e?.error) { console.error(e); return { ok: false, error: 'server' }; } return { ok: false, error: e.error }; }
+}
+
+/* ---------- Supabase ---------- */
+function supabase(url, key) {
+  const q = async (path, method = 'GET', body, prefer) => {
+    const r = await fetch(`${url}/rest/v1/jb_docs${path}`, { method, body: body && JSON.stringify(body),
+      headers: { apikey: key, ...(key.startsWith('ey') ? { authorization: 'Bearer ' + key } : {}), 'content-type': 'application/json', ...(prefer ? { prefer } : {}) } });
+    if (!r.ok) throw new Error(`db ${r.status} ${await r.text()}`);
+    return r.status === 204 ? null : r.json();
+  };
+  const is = k => '?k=eq.' + encodeURIComponent(k);
+  return {
+    get: async k => (await q(is(k) + '&select=k,body,ver'))[0] ?? null,
+    list: p => q(`?k=like.${encodeURIComponent(p + '*')}&select=k,body,ver`),
+    active: () => q('?k=like.game%2F*&body->>done=eq.false&select=k,body,ver&order=updated.desc'),
+    finished: async () => (await q('?k=like.game%2F*&body->>done=eq.true&select=k,sum:body->sum&order=updated.desc&limit=1000')).map(d => ({ id: d.k.slice(5), ...d.sum })),
+    add: async (k, body) => (await q('?on_conflict=k&select=k', 'POST', { k, body }, 'return=representation,resolution=ignore-duplicates')).length > 0,
+    cas: async (k, ver, body) => (await q(is(k) + `&ver=eq.${ver}&select=k`, 'PATCH', { body, ver: ver + 1, updated: new Date().toISOString() }, 'return=representation')).length > 0,
+    del: k => q(is(k), 'DELETE'),
+  };
+}
+const D = globalThis.Deno;
+if (D) {
+  const store = supabase(D.env.get('SUPABASE_URL'), D.env.get('SUPABASE_SERVICE_ROLE_KEY') || Object.values(JSON.parse(D.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0]);
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' };
+  D.serve(async req => {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    let b; try { const t = await req.text(); b = t.length < 2e4 ? JSON.parse(t) : null; } catch { /* leeg */ }
+    const h = n => req.headers.get(n);
+    let ip = h('cf-connecting-ip') || h('x-forwarded-for')?.split(',')[0].trim() || '?';
+    if (ip.includes(':')) ip = ip.split(':').slice(0, 4).join(':');
+    const out = b && typeof b === 'object' ? await handle(store, b, ip, x => globalThis.EdgeRuntime ? globalThis.EdgeRuntime.waitUntil(x) : x) : { ok: false, error: 'rule' };
+    return new Response(JSON.stringify(out), { headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  });
+}

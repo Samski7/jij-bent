@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jij Bent</title>
+<meta name="description" content="Spelletjes voor twee, om de beurt, elk op je eigen gsm.">
+<meta name="theme-color" content="#2540c8">
+<meta name="apple-mobile-web-app-title" content="Jij Bent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* Elke speler heeft een kleur. De achtergrond is altijd de kleur van wie aan de beurt is. */
+:root{color-scheme:light;--c0:#2540c8;--c1:#ff8f6b;--ink:#17123a;--soft:#5d587a;--line:#dedbeb;--pale:#f1effa;--bad:#b4173a;--disp:"Bagel Fat One","Arial Black",sans-serif;--bg:var(--c0);--fg:#fff}
+body[data-c="1"]{--bg:var(--c1);--fg:var(--ink)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--ink)}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--fg);font:16px/1.45 Figtree,system-ui,sans-serif;transition:background .25s;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px;touch-action:manipulation;background:none;padding:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px #fff}
+h1,h2,h3,p{margin:0}h1,h2{font-family:var(--disp);font-weight:400;line-height:1;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:clamp(44px,14vw,64px)}h2{font-size:24px}h3{font-size:16px;font-weight:800}
+#app{max-width:520px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1}
+.card{background:#fff;color:var(--ink);border-radius:22px;padding:18px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.soft{color:var(--soft);font-size:15px}
+.b{border-radius:14px;padding:10px 18px;font-weight:800;background:var(--ink);color:#fff}
+.b.wide{width:100%;min-height:58px;font-size:19px}.b.lite{background:var(--pale);color:var(--ink)}.b.bad{background:var(--bad)}
+.b:disabled{background:var(--pale);color:#716c8c;cursor:default}
+.txt{text-decoration:underline;text-underline-offset:3px;font-weight:600;padding:0 4px}
+.ic{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:var(--ink);color:#fff;flex:none}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+label{display:grid;gap:6px;font-weight:600}
+input{width:100%;min-height:52px;border:2px solid #8a85a6;border-radius:14px;padding:8px 14px;background:#fff;color:var(--ink);font-size:18px}
+#code{font:400 36px/1 var(--disp);text-align:center;letter-spacing:.3em;padding-left:.3em;min-height:66px}
+.err{color:var(--bad);font-weight:600}.err:empty{display:none}
+.who{min-height:92px;border-radius:20px;font:400 28px/1.1 var(--disp);width:100%;padding:12px;overflow-wrap:anywhere;box-shadow:0 0 0 4px #fff}
+.p0{background:var(--c0);color:#fff}.p1{background:var(--c1);color:var(--ink)}
+.duel{display:grid;grid-template-columns:1fr 1fr;border-radius:22px;overflow:hidden;box-shadow:0 0 0 4px #fff}
+.duel>div{padding:12px 16px 14px}.duel>div:last-child{text-align:right}
+.duel span{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.duel b{font:400 46px/1 var(--disp)}
+.g{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;color:var(--ink);border-radius:20px;padding:12px 16px 12px 12px}
+.g .art{width:64px;height:64px;border-radius:14px;flex:none}.g b{font:400 21px/1.15 var(--disp);display:block}.g small{font-size:15px;color:var(--soft);display:block}
+.g.wait{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}.g.wait small{color:inherit}
+.list{display:grid;gap:10px}
+.new{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.new button{background:#fff;color:var(--ink);border-radius:20px;overflow:hidden;text-align:left;font:400 19px/1.15 var(--disp)}.new svg{display:block;width:100%;height:auto}.new span{display:block;padding:12px 14px 14px}
+.hist{gap:0}.hist div{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:center}.hist div:first-child{border:0}.dot{width:14px;height:14px;border-radius:50%;flex:none;background:var(--line)}.dot.p0{background:var(--c0)}.dot.p1{background:var(--c1)}
+/* dobbelstenen en tegels */
+.dice{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.die{width:62px;height:62px;border-radius:15px;background:#fff;box-shadow:inset 0 0 0 2.5px var(--ink),0 4px 0 var(--ink);padding:0;min-height:0;color:var(--ink)}.die svg{width:100%;height:100%;display:block}
+button.die:active{transform:translateY(4px);box-shadow:inset 0 0 0 2.5px var(--ink)}
+.die.off{opacity:.38;box-shadow:inset 0 0 0 2px var(--ink);cursor:default}.die.sm{width:34px;height:34px;border-radius:9px;box-shadow:inset 0 0 0 2px var(--ink)}
+.dice.sm{gap:5px;justify-content:flex-start}
+.rolling .die{animation:shake .32s infinite alternate}.rolling .die:nth-child(2n){animation-delay:-.13s}.rolling .die:nth-child(3n){animation-delay:-.21s}
+@keyframes shake{from{transform:translate(-3px,4px) rotate(-16deg)}to{transform:translate(4px,-7px) rotate(19deg)}}
+.tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.tile{border-radius:9px;background:#fff6d8;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);display:grid;justify-items:center;align-content:space-between;padding:6px 0 5px;aspect-ratio:3/5;font:400 18px/1 var(--disp)}
+.tile i{display:grid;gap:1px;height:26px;align-content:end}.tile u{display:block;width:17px;height:5px;border-radius:4px;background:#d94f6b}
+.tile.gone{background:var(--pale);box-shadow:inset 0 0 0 2px var(--line);color:#8a85a6}.tile.gone u{visibility:hidden}.tile.can{background:#ffd84a;box-shadow:inset 0 0 0 3px var(--ink);transform:translateY(-4px)}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:12px}.side>div{border-radius:18px;padding:12px;display:flex;gap:12px;align-items:center;box-shadow:0 0 0 3px #fff}.side .tile{width:44px;flex:none}.side .tile.no{background:none;box-shadow:none;border:2px dashed currentColor;color:inherit}
+.side b{font:400 24px/1 var(--disp);display:block}.side span{font-size:14px;font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sum{font:400 40px/1 var(--disp)}
+.say{background:#fff;color:var(--ink);border-radius:18px;padding:14px 16px;display:grid;gap:8px}
+/* zeeslag */
+.sea{display:grid;grid-template-columns:repeat(10,1fr);background:#0f6d8c;border-radius:12px;overflow:hidden;gap:1px;border:1px solid #0f6d8c;user-select:none;-webkit-user-select:none}
+.sea>*{aspect-ratio:1;background:#bfe6ee;min-height:0;display:grid;place-items:center;padding:0;border-radius:0}
+.sea button:hover{background:#dff5f9}.sea .ship{background:var(--ink)}
+.sea .miss::after{content:"";width:30%;height:30%;border-radius:50%;background:#0f6d8c}
+.sea .hit{background:#ffd84a}.sea .hit::after{content:"";width:62%;height:62%;background:var(--bad);clip-path:polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%)}
+.sea .sunk{background:var(--bad)}.sea .sunk::after{background:#fff}.sea .rest{background:#8fa3c9}
+.sea .aim{background:#fff;box-shadow:inset 0 0 0 4px var(--bad)}.sea .fresh{box-shadow:inset 0 0 0 3px var(--ink)}.sea .sunk.fresh{box-shadow:inset 0 0 0 3px #ffd84a}
+.sea .h0{border-radius:45% 0 0 45%}.sea .h1{border-radius:0 45% 45% 0}.sea .v0{border-radius:45% 45% 0 0}.sea .v1{border-radius:0 0 45% 45%}
+.sea.put{touch-action:none;cursor:grab}.sea .clash{background:var(--bad)}
+.sea.small{max-width:260px;width:100%;margin:auto}
+.fleet{display:flex;flex-wrap:wrap;gap:8px 12px}.fleet span{display:flex;gap:2px}.fleet i{width:12px;height:12px;background:var(--ink);border-radius:3px}.fleet .x i{background:#e3b5c0}
+.ammo{display:flex;gap:5px}.ammo i{width:14px;height:14px;border-radius:50%;background:var(--bad)}.ammo i.u{background:var(--line)}
+dialog{border:0;border-radius:24px;padding:22px;width:min(400px,calc(100vw - 32px));color:var(--ink)}dialog::backdrop{background:#17123acc}dialog form{display:grid;gap:14px}dialog .card{padding:0}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:488px;margin:auto;background:var(--ink);color:#fff;border-radius:14px;padding:14px 18px;font-weight:600;box-shadow:0 0 0 3px #fff;z-index:9;pointer-events:none}
+#toast:empty{display:none}
+ul{margin:0;padding-left:20px;display:grid;gap:6px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<dialog id="dlg"><form method="dialog" id="dlgF"></form></dialog>
+<div id="toast" role="status"></div>
+<script>
+{
+const API=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'/api':'https://vkcjjuzgepxjqojdsxnr.supabase.co/functions/v1/jij-bent';
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const ls={get(k){try{return localStorage.getItem('jijbent-'+k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('jijbent-'+k):localStorage.setItem('jijbent-'+k,v)}catch{}}};
+const LABEL={regen:'Regenwormen',zee:'Zeeslag'},FLEET=[5,4,3,3,2];
+let key=ls.get('key'),me=ls.get('me')===null?null:+ls.get('me'),S=null,over=null,busy=false,rolling=false,offline=false,aim=null,draft=null,drag=null,pushOn=false,last='';
+const other=()=>1-me;
+
+/* ---------- server ---------- */
+const MSG={stale:'Het spel was intussen veranderd. Kijk even opnieuw.',rule:'Dat mag niet volgens de regels.',full:'Er lopen al 8 spellen. Speel er eerst één uit.',gone:'Dit spel bestaat niet meer.',net:'Geen verbinding. Probeer het zo nog eens.',server:'Er ging iets mis op de server. Probeer het zo nog eens.'};
+async function call(a,x={}){
+  let j;try{const r=await fetch(API,{method:'POST',body:JSON.stringify({a,key,p:me,...x}),signal:AbortSignal.timeout(15000)});j=await r.json()}catch{throw{error:'net'}}
+  if(j.error==='key'&&key){key=null;ls.set('key',null);S=null;draw()}
+  if(!j.ok)throw{error:j.error||'server'};return j;
+}
+function take(j){
+  S={names:j.names,pub:j.pub,games:j.games,finished:j.finished};
+  if(j.game?.done)over=j.game;
+  const n=S.games.filter(g=>g.needs.includes(me)).length;try{n?navigator.setAppBadge?.(n):navigator.clearAppBadge?.()}catch{}
+}
+let seq=0;
+async function refresh(){
+  if(!key||busy||drag)return;const n=++seq;
+  try{const j=await call('state');if(n!==seq||busy||drag)return;offline=false;take(j);
+    const id=gid();if(id&&me!==null&&!S.games.some(g=>g.id===id)&&over?.id!==id){const o=await call('game',{id});if(n!==seq||busy||drag)return;over=o.game}
+    draw()}
+  catch(e){if(n!==seq)return;if(e.error==='gone'){location.hash='';return}if(!offline){offline=true;draw()}}
+}
+async function act(a,x,min=0){
+  if(busy)return;busy=true;seq++;draw();
+  try{const [j]=await Promise.all([call(a,x),sleep(min)]);take(j);return j}
+  catch(e){toast(MSG[e.error]||'Er ging iets mis.');setTimeout(refresh,50)}
+  finally{busy=false;rolling=false;draw()}
+}
+const mv=(g,m,min)=>act('move',{id:g.id,ver:g.ver,m},min);
+let tt;function toast(t){$('#toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',3500)}
+(function tick(){setTimeout(async()=>{if(!document.hidden)await refresh();tick()},gid()?4000:12000)})();
+addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});addEventListener('online',refresh);
+addEventListener('hashchange',()=>{aim=null;draft=null;draw();scrollTo(0,0);refresh()});
+function gid(){return location.hash.match(/^#g\/([a-f0-9]{8})$/)?.[1]}
+
+/* ---------- tekeningen ---------- */
+const PIPS={1:[[50,50]],2:[[28,28],[72,72]],3:[[26,26],[50,50],[74,74]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[27,27],[73,27],[50,50],[27,73],[73,73]]};
+const WORM='<path d="M24 70c0-14 14-14 18-4s18 10 18-6V38c0-14 20-14 20 0" fill="none" stroke="#d94f6b" stroke-width="16" stroke-linecap="round"/><circle cx="66" cy="34" r="4" fill="#17123a"/><circle cx="76" cy="34" r="4" fill="#17123a"/>';
+const face=f=>`<svg viewBox="0 0 100 100" aria-hidden="true">${f===6?WORM:PIPS[f].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#17123a"/>`).join('')}</svg>`;
+const fname=f=>f===6?'worm':String(f);
+const worms=t=>Math.floor((t-21)/4)+1;
+const tile=(t,c='')=>`<div class="tile ${c}" role="img" aria-label="tegel ${t}, ${worms(t)} ${worms(t)===1?'worm':'wormen'}${c==='gone'?', niet meer op tafel':''}">${t}<i>${'<u></u>'.repeat(worms(t))}</i></div>`;
+const ART={regen:`<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="#ffd84a"/><g transform="translate(16 20) rotate(-8 44 44) scale(.88)"><rect x="2" y="2" width="96" height="96" rx="20" fill="#fff" stroke="#17123a" stroke-width="5"/>${WORM}</g></svg>`,
+  zee:`<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="#bfe6ee"/><path d="M14 66h92l-14 26H28z" fill="#17123a"/><path d="M36 50h40v16H36zM48 34h16v16H48z" fill="#b4173a"/><path d="M0 90q10-9 20 0t20 0 20 0 20 0 20 0 20 0v30H0z" fill="#0f6d8c"/></svg>`};
+const I={back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',cog:'<svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>',help:'<svg viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18h.01"/></svg>'};
+const ic=(a,i,l)=>`<button class="ic" data-a="${a}" aria-label="${l}">${I[i]}</button>`;
+
+/* ---------- schermen ---------- */
+function draw(){
+  if(drag)return;
+  const id=gid(),g=S&&me!==null&&id?(S.games.find(g=>g.id===id)||(over?.id===id?over:null)):null;let h,c;
+  if(!key){h=gate();c=0}
+  else if(!S){h=`<h1>Jij Bent</h1><p>${offline?'Geen verbinding. We proberen het opnieuw.':'Even laden…'}</p>`;c=me??0}
+  else if(!S.names){h=names();c=0}
+  else if(me===null){h=`<h1>Wie ben jij?</h1>${[0,1].map(p=>`<button class="who p${p}" data-a="me" data-v="${p}">${esc(S.names[p])}</button>`).join('')}`;c=0}
+  else if(id){h=g?game(g):'<h1>Jij Bent</h1><p>Even laden…</p>';c=g?(g.done?(g.sum.w<0?me:g.sum.w):g.needs.includes(me)?me:other()):me}
+  else{h=home();c=S.games.length&&!S.games.some(g=>g.needs.includes(me))?other():me}
+  if(offline&&S)h=`<p class="say"><b>Geen verbinding.</b> Wat je ziet is misschien niet meer juist.</p>`+h;
+  document.body.dataset.c=c;$('meta[name=theme-color]').content=c?'#ff8f6b':'#2540c8';
+  if(h===last)return;const f=document.activeElement,fk=f?.dataset?.a&&[f.dataset.a,f.dataset.v],keep={};
+  app.querySelectorAll('input').forEach(i=>keep[i.id]=i.value);
+  last=h;app.innerHTML=h;
+  app.querySelectorAll('input').forEach(i=>{if(keep[i.id])i.value=keep[i.id]});
+  if(fk)[...app.querySelectorAll(`[data-a="${fk[0]}"]`)].find(x=>x.dataset.v===fk[1])?.focus({preventScroll:true});else if(f?.id)document.getElementById(f.id)?.focus({preventScroll:true});
+}
+const gate=()=>`<div style="display:grid;gap:20px;align-content:center;min-height:80dvh"><h1>Jij Bent</h1><p style="font-size:19px">Spelletjes voor twee. Speel je beurt wanneer het past.</p>
+<form class="card" data-f="open"><label>Code<input id="code" inputmode="numeric" autocomplete="off" maxlength="4" required></label><p class="err" id="e"></p><button class="b wide">Binnenkomen</button></form></div>`;
+const names=()=>`<h1>Wie speelt er?</h1><form class="card" data-f="names"><label>Jouw naam<input id="n0" maxlength="16" required autocomplete="off"></label><label>Je tegenspeler<input id="n1" maxlength="16" required autocomplete="off"></label><p class="err" id="e"></p><button class="b wide">Klaar</button></form>`;
+function home(){
+  const mine=S.games.filter(g=>g.needs.includes(me)),wait=S.games.filter(g=>!g.needs.includes(me)),o=esc(S.names[other()]);
+  const win=p=>S.finished.filter(f=>f.w===p).length;
+  const row=(g,w)=>`<button class="g ${w?'wait':''}" data-a="go" data-v="${g.id}">${ART[g.type]}<span class="grow"><b>${LABEL[g.type]}</b><small>${sub(g)}</small></span></button>`;
+  return`<div class="row"><h1 class="grow">${mine.length?'Jij bent!':wait.length?`${o} is aan zet`:'Jij Bent'}</h1>${ic('set','cog','Instellingen')}</div>
+${mine.length?`<div class="list">${mine.map(g=>row(g)).join('')}</div>`:''}
+${wait.length?`<section class="list">${mine.length?`<h3>Wachten op ${o}</h3>`:''}${wait.map(g=>row(g,1)).join('')}</section>`:''}
+${pushCard()}
+<section class="list"><h2>Nieuw spel</h2><div class="new">${['regen','zee'].map(t=>`<button data-a="new" data-v="${t}" ${busy?'disabled':''}>${ART[t]}<span>${LABEL[t]}</span></button>`).join('')}</div></section>
+<section class="list"><h2>Gewonnen</h2><div class="duel">${[0,1].map(p=>`<div class="p${p}"><span>${esc(S.names[p])}</span><b>${win(p)}</b></div>`).join('')}</div>
+${S.finished.length?`<div class="card hist">${S.finished.slice(0,8).map(f=>`<div><i class="dot ${f.w<0?'':'p'+f.w}"></i><span class="grow">${LABEL[f.type]}: ${f.w<0?'gelijkspel':esc(S.names[f.w])+' wint'}${f.quit?' (opgegeven)':f.type==='regen'?`, ${Math.max(...f.score)}–${Math.min(...f.score)}`:''}</span><span class="soft">${new Date(f.t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>`:''}</section>`;
+}
+function sub(g){
+  const l=g.log.at(-1),o=esc(S.names[other()]);
+  if(g.type==='zee'&&g.v.placed.includes(false))return g.v.placed[me]?`${o} zet de schepen nog klaar`:'Zet je schepen klaar';
+  if(!l)return g.needs.includes(me)?'Jij mag beginnen':`${o} begint`;
+  const w=l.p===me?'Jij':o;
+  if(g.type==='regen')return l.type==='steal'?`${w} pikte tegel ${l.tile}`:l.type==='take'?`${w} nam tegel ${l.tile}`:`${w} had pech`;
+  const h=l.shots.filter(s=>s.hit).length;return h?`${w} raakte ${h} keer`:`${w} schoot in het water`;
+}
+
+/* ---------- spelscherm ---------- */
+function game(g){
+  const my=g.needs.includes(me)&&!g.done,o=esc(S.names[other()]);
+  const t=g.done?(g.sum.w===me?'Gewonnen!':g.sum.w<0?'Gelijkspel':`${o} wint`):my?'Jij bent!':`${o} is aan zet`;
+  return`<div class="row">${ic('home','back','Terug')}<span class="grow" style="font-weight:800">${LABEL[g.type]}</span>${ic('rules','help','Spelregels')}</div><h1>${t}</h1>
+${g.done?`${g.sum.quit?`<p>${g.sum.w===me?o+' gaf':'Je gaf'} op.</p>`:''}<button class="b wide" data-a="again" data-v="${g.type}" ${busy?'disabled':''}>Nog eens</button>`:''}
+${g.type==='regen'?regen(g,my):zee(g,my)}${g.done?'':`<button class="txt" data-a="quit" style="justify-self:center">Opgeven</button>`}`;
+}
+const dice=a=>`<div class="dice sm">${a.map(f=>`<span class="die sm" role="img" aria-label="${fname(f)}">${face(f)}</span>`).join('')}</div>`;
+const keptDice=k=>k.flatMap(x=>Array(x.n).fill(x.f));
+function regenLast(g){
+  const l=g.log.at(-1);if(!l)return'';const w=l.p===me?'Je':esc(S.names[l.p]),opp=l.p===me?esc(S.names[other()]):'jou';
+  const t=l.type==='steal'?`${w} pikte tegel ${l.tile} van ${opp}.`:l.type==='take'?`${w} nam tegel ${l.tile}.`:`${w} had pech${l.back?` en legde tegel ${l.back} terug`:''}.${l.gone?` Tegel ${l.gone} is uit het spel.`:''}`;
+  return`<div class="say"><b>${t}</b>${l.kept.length?dice(keptDice(l.kept)):''}${l.roll?`<span class="soft">Laatste worp, zonder nieuw cijfer:</span>${dice(l.roll)}`:''}</div>`;
+}
+function regen(g,my){
+  const v=g.v,kept=new Set(v.kept.map(k=>k.f)),n=8-v.kept.reduce((a,k)=>a+k.n,0),op=my?v.options:[],o=esc(S.names[other()]);
+  const turn=g.done||(!my&&!v.roll&&!v.kept.length)?'':`<section class="card">
+<div class="row"><div class="grow"><h3>${my?'Opzijgelegd':o+' legde opzij'}</h3>${v.kept.length?`<div style="margin-top:8px">${dice(keptDice(v.kept))}</div>`:'<p class="soft">Nog niets</p>'}</div><div class="sum" role="img" aria-label="totaal ${v.sum}">${v.sum}</div></div>
+${rolling?`<div class="dice rolling" role="img" aria-label="De dobbelstenen rollen">${Array.from({length:n},(_,i)=>`<span class="die">${face(i%6+1)}</span>`).join('')}</div>`
+:v.roll?`${my?'<p><b>Kies een cijfer.</b> Je legt ze er allemaal van opzij.</p>':''}<div class="dice">${[...v.roll].sort().map(f=>my?`<button class="die ${kept.has(f)?'off':''}" data-a="keep" data-v="${f}" ${kept.has(f)||busy?'disabled':''} aria-label="${fname(f)} opzijleggen${kept.has(f)?', heb je al':''}">${face(f)}</button>`:`<span class="die" role="img" aria-label="${fname(f)}">${face(f)}</span>`).join('')}</div>`:''}
+${my&&!v.roll&&!rolling?`${op.map(x=>`<button class="b wide" data-a="take" data-v="${x.from}" ${busy?'disabled':''}>${x.from==='opp'?`Pik tegel ${x.tile} van ${o}`:`Neem tegel ${x.tile}`}</button>`).join('')}
+${n?`<button class="b wide ${op.length?'lite':''}" data-a="roll" ${busy?'disabled':''}>Gooi ${n} ${n===1?'dobbelsteen':'dobbelstenen'}</button>`:''}
+${v.kept.length&&!op.length?`<p class="soft">${!kept.has(6)?'Je hebt nog een worm nodig om te mogen stoppen.':v.sum<21?'Je hebt minstens 21 nodig om te stoppen.':'Er ligt geen tegel die je met dit totaal kunt nemen.'}</p>`:''}`:''}</section>`;
+  const can=op.find(x=>x.from==='table')?.tile;
+  return`${turn}${regenLast(g)}
+<div class="side">${[me,other()].map(p=>{const t=v.tiles[p].at(-1);return`<div class="p${p}">${t?tile(t):'<div class="tile no"></div>'}<div><span>${p===me?'Jij':esc(S.names[p])}</span><b>${v.score[p]}</b><span>${v.score[p]===1?'worm':'wormen'}</span></div></div>`}).join('')}</div>
+<section class="card"><h3>Op tafel</h3><div class="tiles">${Array.from({length:16},(_,i)=>21+i).map(t=>tile(t,v.table.includes(t)?(t===can?'can':''):'gone')).join('')}</div></section>`;
+}
+
+/* ---------- zeeslag ---------- */
+const cells=s=>Array.from({length:s.n},(_,i)=>s.r*10+s.c+i*(s.v?10:1));
+const fits=s=>s.r>=0&&s.c>=0&&(s.v?s.r+s.n<=10&&s.c<10:s.c+s.n<=10&&s.r<10);
+const free=(d,s)=>fits(s)&&!d.some(o=>o.i!==s.i&&cells(o).some(x=>cells(s).includes(x)));
+function randomFleet(){const d=[];FLEET.forEach((n,i)=>{let s;do s={i,n,v:Math.random()<.5,r:Math.floor(Math.random()*10),c:Math.floor(Math.random()*10)};while(!free(d,s));d.push(s)});return d}
+const ends=l=>{const m={};for(const s of l){const d=s[1]-s[0]===1?'h':'v';m[s[0]]=` ${d}0`;m[s.at(-1)]=` ${d}1`}return m};
+const coord=c=>'ABCDEFGHIJ'[Math.floor(c/10)]+(c%10+1);
+function board(side,{ships=[],fresh=[],fire=false,rest=null,small=false}){
+  const hit=new Set(side.hits),shot=new Set(side.shots),sk=new Set(side.sunk.flat()),sh=new Set(ships.flat()),fr=new Set(fresh),re=new Set((rest||[]).flat()),en=ends([...ships,...(rest||[]),...side.sunk]);
+  return`<div class="sea ${small?'small':''}">${Array.from({length:100},(_,c)=>{
+    const s=sk.has(c)?'hit sunk':hit.has(c)?'hit':shot.has(c)?'miss':sh.has(c)?'ship':re.has(c)?'rest':'',k=s+(s&&s!=='miss'?en[c]||'':'')+(fr.has(c)?' fresh':'')+(aim===c&&fire?' aim':'');
+    return fire&&!shot.has(c)?`<button class="${k}" data-a="aim" data-v="${c}" aria-label="${coord(c)}"></button>`:`<i class="${k}" ${s?`role="img" aria-label="${coord(c)} ${sk.has(c)?'gezonken':hit.has(c)?'raak':shot.has(c)?'mis':'schip'}"`:''}></i>`}).join('')}</div>`;
+}
+const fleet=side=>{const s=side.sunk.map(x=>x.length);return`<div class="fleet">${FLEET.map(n=>{const i=s.indexOf(n),x=i>=0;if(x)s.splice(i,1);return`<span class="${x?'x':''}" role="img" aria-label="schip van ${n}${x?', gezonken':''}">${'<i></i>'.repeat(n)}</span>`}).join('')}</div>`};
+function shotText(l){
+  const w=l.p===me?'Je':esc(S.names[l.p]),h=l.shots.filter(s=>s.hit).length,d=l.shots.filter(s=>s.sunk).length;
+  return`${w} schoot ${l.shots.length} keer: ${h?h+' raak':'alles mis'}${d?`, ${d===1?'één schip':d+' schepen'} gezonken`:''}.`;
+}
+function zee(g,my){
+  const v=g.v,o=esc(S.names[other()]);
+  if(!g.done&&!v.placed[me]){
+    draft??=randomFleet();
+    return`<section class="card"><p><b>Zet je schepen klaar.</b> Sleep om te verplaatsen, tik om te draaien.</p>${putBoard()}
+<div class="row"><button class="b lite" data-a="shuffle" ${busy?'disabled':''}>Door elkaar</button><button class="b grow" data-a="place" ${busy?'disabled':''}>Klaar</button></div></section>`;
+  }
+  const lm=g.log.findLast(l=>l.p===me),lo=g.log.findLast(l=>l.p!==me),max=g.opt.mode==='salvo'?5:1;
+  const attack=`<section class="card"><div class="row"><h3 class="grow">Zee van ${o}</h3>${my&&max>1?`<div class="ammo" role="img" aria-label="nog ${v.left} schoten">${Array.from({length:max},(_,i)=>`<i class="${i<v.left?'':'u'}"></i>`).join('')}</div>`:''}</div>
+${board(v.mine,{fire:my,fresh:(my?v.cur:lm?.shots||[]).map(s=>s.c),rest:v.fleet})}${fleet(v.mine)}
+${my?`<button class="b wide" data-a="fire" ${aim===null||busy?'disabled':''}>${busy?'Vuur…':aim===null?'Kies een vakje':'Vuur op '+coord(aim)}</button>`:lm?`<p class="soft">${shotText(lm)}</p>`:''}</section>`;
+  const own=`<section class="card"><h3>Jouw zee</h3>${lo&&!(my&&!v.cur.length)?`<p class="soft">${shotText(lo)}</p>`:''}${board(v.theirs,{ships:v.ships||[],fresh:(my||g.done?lo?.shots||[]:v.cur).map(s=>s.c),small:true})}${fleet(v.theirs)}</section>`;
+  if(!g.done&&!v.placed[other()])return`<p>${o} zet de schepen nog klaar.</p>`+own;
+  return(my&&lo&&!v.cur.length?`<p class="say"><b>${shotText(lo)}</b></p>`:'')+attack+own;
+}
+function putBoard(){
+  const n={},en=ends(draft.map(cells));draft.forEach(s=>cells(s).forEach(c=>n[c]=(n[c]||0)+1));
+  return`<div class="sea put" id="put">${Array.from({length:100},(_,c)=>`<i class="${n[c]>1?'clash':n[c]?'ship'+(en[c]||''):''}"></i>`).join('')}</div>`;
+}
+const cellAt=e=>{const r=$('#put').getBoundingClientRect();return[Math.floor((e.clientY-r.top)/r.height*10),Math.floor((e.clientX-r.left)/r.width*10)]};
+const redrawPut=()=>{const t=document.createElement('div');t.innerHTML=putBoard();$('#put').innerHTML=t.firstChild.innerHTML};
+addEventListener('pointerdown',e=>{
+  if(!e.target.closest?.('#put')||busy||drag)return;const [r,c]=cellAt(e),s=draft.find(s=>cells(s).includes(r*10+c));if(!s)return;
+  e.preventDefault();$('#put').setPointerCapture(e.pointerId);drag={s,from:{...s},dr:r-s.r,dc:c-s.c,id:e.pointerId,moved:false};
+});
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;const s=drag.s,[r,c]=cellAt(e);
+  const nr=Math.max(0,Math.min(s.v?10-s.n:9,r-drag.dr)),nc=Math.max(0,Math.min(s.v?9:10-s.n,c-drag.dc));
+  if(nr!==s.r||nc!==s.c){s.r=nr;s.c=nc;drag.moved=true;redrawPut()}
+});
+function drop(e){
+  if(!drag||e.pointerId!==drag.id)return;const {s,from,moved}=drag;drag=null;
+  if(!moved&&e.type==='pointerup'){
+    const v=!s.v,opts=[];for(let r=0;r<10;r++)for(let c=0;c<10;c++){const t={...s,v,r,c};if(free(draft,t))opts.push([Math.abs(r-s.r)+Math.abs(c-s.c),t])}
+    opts.sort((a,b)=>a[0]-b[0]);if(opts.length)Object.assign(s,opts[0][1]);
+  }else if(!free(draft,s)){Object.assign(s,from);toast('Daar ligt al een schip.')}
+  last='';draw();
+}
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+
+/* ---------- vensters ---------- */
+function modal(h){return new Promise(r=>{const d=$('#dlg');$('#dlgF').innerHTML=h;d.returnValue='';d.onclose=()=>r(d.returnValue);d.showModal();d.scrollTop=0})}
+const btn=(v,t,c='')=>`<button class="b wide ${c}" value="${v}" ${v==='ja'?'':'formnovalidate'}>${t}</button>`;
+const RULES={regen:`<h2>Regenwormen</h2><ul><li>Gooi en kies één cijfer. Je legt al die dobbelstenen opzij. Elk cijfer mag je maar één keer kiezen.</li><li>Gooi verder met de rest of stop. Een worm telt voor 5.</li><li>Stoppen mag met minstens 21 punten en minstens één worm.</li><li>Je neemt de tegel met jouw totaal, of de eerste lagere die er ligt.</li><li>Gooi je precies de bovenste tegel van de ander? Dan mag je hem pikken.</li><li>Kun je geen nieuw cijfer kiezen, of kun je op het einde geen tegel nemen? Dan leg je je bovenste tegel terug. De hoogste tegel op tafel gaat uit het spel, tenzij je die net teruglegde.</li><li>Zijn alle tegels weg, dan wint wie de meeste wormen heeft. Bij gelijke stand telt de hoogste tegel.</li></ul>`,
+zee:`<h2>Zeeslag</h2><ul><li>Elk verstopt vijf schepen: 5, 4, 3, 3 en 2 vakjes lang. Ze mogen elkaar raken, maar niet overlappen.</li><li>Salvo: je schiet vijf keer per beurt.</li><li>Klassiek: je schiet één keer, en bij raak nog eens.</li><li>Wie eerst alle schepen van de ander laat zinken, wint.</li></ul>`};
+
+/* ---------- meldingen ---------- */
+const canPush='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window,ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+function pushCard(force){
+  if(pushOn||(!force&&ls.get('nopush')))return'';
+  const no=canPush&&Notification.permission==='denied';
+  const t=canPush?(no?'Meldingen staan geblokkeerd. Zet ze aan bij de instellingen van je gsm of browser.':'Krijg een melding zodra jij aan de beurt bent.'):ios&&!standalone?'Wil je een melding als jij aan de beurt bent? Open deze pagina in Safari, tik op Deel en kies "Zet op beginscherm". Open de app daarna vanaf je beginscherm.':'';
+  return t?`<section class="card"><p>${t}</p><div class="row">${canPush&&!no?'<button type="button" class="b" data-a="push">Meldingen aanzetten</button>':''}${force?'':'<button class="txt" data-a="nopush">Niet nu</button>'}</div></section>`:'';
+}
+const sw='serviceWorker'in navigator?navigator.serviceWorker.register('sw.js').catch(()=>null):Promise.resolve(null);
+async function syncPush(){
+  if(!canPush||!key||me===null||!S?.pub||Notification.permission!=='granted'||ls.get('pushoff'))return false;
+  if(!await sw)throw 0;const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();
+  const k=s?.options.applicationServerKey&&btoa(String.fromCharCode(...new Uint8Array(s.options.applicationServerKey))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+  if(s&&k&&k!==S.pub){await s.unsubscribe();s=null}
+  s??=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(S.pub.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
+  await call('sub',{sub:s.toJSON()});pushOn=true;draw();return true;
+}
+async function unPush(){try{const r=await navigator.serviceWorker?.getRegistration(),s=await r?.pushManager?.getSubscription();if(s){await call('unsub',{endpoint:s.endpoint});await s.unsubscribe()}}catch{}pushOn=false}
+navigator.serviceWorker?.addEventListener('message',refresh);
+
+/* ---------- knoppen ---------- */
+const cur=()=>S?.games.find(g=>g.id===gid());
+async function fresh(type){
+  let opt;if(type==='zee'){const mode=await modal(`<h2>Zeeslag</h2>${btn('salvo','Salvo')}<p class="soft">Vijf schoten per beurt. Gaat vlot vooruit.</p>${btn('klassiek','Klassiek')}<p class="soft">Eén schot per beurt, en bij raak nog eens. Kan weken duren.</p>${btn('','Annuleren','lite')}`);if(!mode)return;opt={mode}}
+  const j=await act('new',{type,opt});if(j)location.hash='#g/'+j.id;
+}
+const A={
+  go:v=>{location.hash='#g/'+v},home:()=>{location.hash=''},new:fresh,again:fresh,
+  me:v=>{me=+v;ls.set('me',me);draw();refresh().then(()=>syncPush().catch(()=>{}))},
+  roll:async()=>{const g=cur();if(busy||!g)return;rolling=true;const j=await mv(g,{do:'roll'},650);if(j&&j.game.turn!==me)toast('Pech! Geen nieuw cijfer.')},
+  keep:v=>mv(cur(),{do:'keep',f:+v}),take:v=>mv(cur(),{do:'take',from:v}),
+  aim:v=>{if(!busy){aim=+v;draw()}},
+  fire:async()=>{const c=aim;if(c===null||busy)return;const j=await mv(cur(),{do:'shoot',c});if(!j)return;aim=null;draw();
+    const s=j.game.v.cur.at(-1)||j.game.log.at(-1).shots.at(-1);toast(s.sunk?`Gezonken! Een schip van ${s.sunk}.`:s.hit?'Raak!':'Mis.')},
+  shuffle:()=>{draft=randomFleet();draw()},
+  place:async()=>{const j=await mv(cur(),{do:'place',ships:draft.map(cells)});if(j){draft=null;draw()}},
+  rules:()=>modal(RULES[(cur()||over).type]+btn('','Sluiten','lite')),
+  quit:async()=>{if(await modal(`<h2>Opgeven?</h2><p>${esc(S.names[other()])} wint dan dit spel.</p>${btn('ja','Opgeven','bad')}${btn('','Verder spelen','lite')}`)){const g=cur();if(g)mv(g,{do:'quit'})}},
+  nopush:()=>{ls.set('nopush',1);draw()},
+  push:async()=>{if($('#dlg').open)$('#dlg').close();try{ls.set('pushoff',null);if(await Notification.requestPermission()!=='granted'){draw();return toast('Je hebt meldingen niet toegestaan.')}await syncPush();toast('Meldingen staan aan.')}catch{toast('Meldingen aanzetten lukte niet op dit toestel.')}},
+  set:async()=>{
+    const r=await modal(`<h2>Instellingen</h2><button value="ja" hidden></button>${[0,1].map(i=>`<label>Naam speler ${i+1}<input id="s${i}" maxlength="16" required value="${esc(S.names[i])}"></label>`).join('')}${btn('ja','Namen bewaren')}${pushOn?btn('pushoff','Meldingen uitzetten','lite'):pushCard(true)}${btn('switch','Wissel naar '+esc(S.names[other()]),'lite')}${btn('out','Afmelden op dit toestel','lite')}${btn('','Sluiten','lite')}`);
+    if(r==='ja'){const n=[$('#s0').value.trim(),$('#s1').value.trim()];if(n.join('|')!==S.names.join('|'))act('names',{names:n})}
+    if(r==='pushoff'){ls.set('pushoff',1);ls.set('nopush',1);await unPush();draw();toast('Meldingen staan uit.')}
+    if(r==='switch')A.me(other());
+    if(r==='out'){await unPush();key=me=S=over=null;ls.set('key',null);ls.set('me',null);draw()}
+  },
+};
+addEventListener('click',e=>{const b=e.target.closest?.('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v)});
+app.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target.dataset.f,er=t=>{$('#e').textContent=t};if(busy)return;busy=true;
+  try{
+    if(f==='open'){const j=await call('open',{code:$('#code').value.trim()});key=j.key;ls.set('key',key)}
+    else{const j=await call('names',{names:[$('#n0').value,$('#n1').value]});take(j);me=0;ls.set('me',0)}
+    busy=false;draw();refresh().then(()=>syncPush().catch(()=>{}));
+  }catch(x){busy=false;er(x.error==='code'?'Die code klopt niet.':x.error==='wait'?'Te veel pogingen. Wacht een kwartier.':x.error==='rule'?'Geef twee verschillende namen in.':MSG[x.error]||MSG.server)}
+});
+draw();refresh().then(()=>syncPush().catch(()=>{}));
+}
+</script>
+</body>
+</html>
