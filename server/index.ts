@@ -259,7 +259,7 @@ function supabase(url, key) {
 const D = globalThis.Deno;
 if (D) {
   const store = supabase(D.env.get('SUPABASE_URL'), D.env.get('SUPABASE_SERVICE_ROLE_KEY') || Object.values(JSON.parse(D.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0]);
-  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' };
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, apikey', 'access-control-max-age': '86400' };
   D.serve(async req => {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     let b; try { const t = await req.text(); b = t.length < 2e4 ? JSON.parse(t) : null; } catch { /* leeg */ }

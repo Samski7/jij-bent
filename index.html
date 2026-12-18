@@ -93,6 +93,7 @@ ul{margin:0;padding-left:20px;display:grid;gap:6px}
 <script>
 {
 const API=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?'/api':'https://vkcjjuzgepxjqojdsxnr.supabase.co/functions/v1/jij-bent';
+const PUB='sb_publishable_nVDmsLNiLfNRpHGPE7iqog_HqwF4v2-'; // openbare sleutel van Supabase, de echte toegang loopt via de code
 const $=s=>document.querySelector(s),app=$('#app');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -104,7 +105,7 @@ const other=()=>1-me;
 /* ---------- server ---------- */
 const MSG={stale:'Het spel was intussen veranderd. Kijk even opnieuw.',rule:'Dat mag niet volgens de regels.',full:'Er lopen al 8 spellen. Speel er eerst één uit.',gone:'Dit spel bestaat niet meer.',net:'Geen verbinding. Probeer het zo nog eens.',server:'Er ging iets mis op de server. Probeer het zo nog eens.'};
 async function call(a,x={}){
-  let j;try{const r=await fetch(API,{method:'POST',body:JSON.stringify({a,key,p:me,...x}),signal:AbortSignal.timeout(15000)});j=await r.json()}catch{throw{error:'net'}}
+  let j;try{const r=await fetch(API,{method:'POST',headers:{apikey:PUB},body:JSON.stringify({a,key,p:me,...x}),signal:AbortSignal.timeout(15000)});j=await r.json()}catch{throw{error:'net'}}
   if(j.error==='key'&&key){key=null;ls.set('key',null);S=null;draw()}
   if(!j.ok)throw{error:j.error||'server'};return j;
 }
