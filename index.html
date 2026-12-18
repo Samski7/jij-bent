@@ -35,7 +35,7 @@ h1{font-size:clamp(44px,14vw,64px)}h2{font-size:24px}h3{font-size:16px;font-weig
 .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 label{display:grid;gap:6px;font-weight:600}
 input{width:100%;min-height:52px;border:2px solid #8a85a6;border-radius:14px;padding:8px 14px;background:#fff;color:var(--ink);font-size:18px}
-#code{font:400 36px/1 var(--disp);text-align:center;letter-spacing:.3em;padding-left:.3em;min-height:66px}
+#code{font:400 36px/1 var(--disp);text-align:center;letter-spacing:.12em;padding-left:.12em;min-height:66px}
 .err{color:var(--bad);font-weight:600}.err:empty{display:none}
 .who{min-height:92px;border-radius:20px;font:400 28px/1.1 var(--disp);width:100%;padding:12px;overflow-wrap:anywhere;box-shadow:0 0 0 4px #fff}
 .p0{background:var(--c0);color:#fff}.p1{background:var(--c1);color:var(--ink)}
@@ -166,7 +166,7 @@ function draw(){
   if(fk)[...app.querySelectorAll(`[data-a="${fk[0]}"]`)].find(x=>x.dataset.v===fk[1])?.focus({preventScroll:true});else if(f?.id)document.getElementById(f.id)?.focus({preventScroll:true});
 }
 const gate=()=>`<div style="display:grid;gap:20px;align-content:center;min-height:80dvh"><h1>Jij Bent</h1><p style="font-size:19px">Spelletjes voor twee. Speel je beurt wanneer het past.</p>
-<form class="card" data-f="open"><label>Code<input id="code" inputmode="numeric" autocomplete="off" maxlength="4" required></label><p class="err" id="e"></p><button class="b wide">Binnenkomen</button></form></div>`;
+<form class="card" data-f="open"><label>Code<input id="code" inputmode="numeric" autocomplete="off" maxlength="12" required></label><p class="err" id="e"></p><button class="b wide">Binnenkomen</button></form></div>`;
 const names=()=>`<h1>Wie speelt er?</h1><form class="card" data-f="names"><label>Jouw naam<input id="n0" maxlength="16" required autocomplete="off"></label><label>Je tegenspeler<input id="n1" maxlength="16" required autocomplete="off"></label><p class="err" id="e"></p><button class="b wide">Klaar</button></form>`;
 function home(){
   const mine=S.games.filter(g=>g.needs.includes(me)),wait=S.games.filter(g=>!g.needs.includes(me)),o=esc(S.names[other()]);
