@@ -108,7 +108,7 @@ let key=ls.get('key'),me=ls.get('me')===null?null:+ls.get('me'),S=null,over=null
 const other=()=>1-me;
 
 /* ---------- server ---------- */
-const MSG={stale:'Het spel was intussen veranderd. Kijk even opnieuw.',rule:'Dat mag niet volgens de regels.',full:'Er lopen al 8 spellen. Speel er eerst één uit.',gone:'Dit spel bestaat niet meer.',net:'Geen verbinding. Probeer het zo nog eens.',server:'Er ging iets mis op de server. Probeer het zo nog eens.'};
+const MSG={stale:'Het spel was intussen veranderd. Kijk even opnieuw.',rule:'Dat mag niet volgens de regels.',full:'Er lopen al 8 spellen. Speel er eerst één uit.',gone:'Dit spel bestaat niet meer.',net:'Geen verbinding. Probeer het zo nog eens.',soon:'Je kunt maar één keer per uur een herinnering sturen.',unsent:'De herinnering kwam niet aan. Probeer het straks nog eens.',server:'Er ging iets mis op de server. Probeer het zo nog eens.'};
 async function call(a,x={}){
   let j;try{const r=await fetch(API,{method:'POST',headers:{apikey:PUB},body:JSON.stringify({a,key,p:me,...x}),signal:AbortSignal.timeout(15000)});j=await r.json()}catch{throw{error:'net'}}
   if(j.error==='key'&&key){key=null;ls.set('key',null);S=null;draw()}
@@ -130,7 +130,7 @@ async function refresh(){
 async function act(a,x,min=0){
   if(busy)return;busy=true;seq++;draw();
   try{const [j]=await Promise.all([call(a,x),sleep(min)]);take(j);return j}
-  catch(e){toast(MSG[e.error]||'Er ging iets mis.');setTimeout(refresh,50)}
+  catch(e){toast(e.error==='nopush'?`${S.names[other()]} heeft meldingen niet aanstaan, dus een herinnering komt niet aan.`:MSG[e.error]||'Er ging iets mis.');setTimeout(refresh,50)}
   finally{busy=false;rolling=false;draw()}
 }
 const mv=(g,m,min)=>act('move',{id:g.id,ver:g.ver,m},min);
@@ -200,7 +200,7 @@ function game(g){
   const t=g.done?(g.sum.w===me?'Gewonnen!':g.sum.w<0?'Gelijkspel':`${o} wint`):my?'Jij bent!':`${o} is aan zet`;
   return`<div class="row">${ic('home','back','Terug')}<span class="grow" style="font-weight:800">${LABEL[g.type]}</span>${ic('rules','help','Spelregels')}</div><h1>${t}</h1>
 ${g.done?`${g.sum.quit?`<p>${g.sum.w===me?o+' gaf':'Je gaf'} op.</p>`:''}<button class="b wide" data-a="again" data-v="${g.type}" ${busy?'disabled':''}>Nog eens</button>`:''}
-${stakeCard(g)}${g.type==='regen'?regen(g,my):zee(g,my)}${g.done?'':`<button class="txt" data-a="quit" style="justify-self:center">Opgeven</button>`}`;
+${remindCard(g)}${stakeCard(g)}${g.type==='regen'?regen(g,my):zee(g,my)}${g.done?'':`<button class="txt" data-a="quit" style="justify-self:center">Opgeven</button>`}`;
 }
 const dice=a=>`<div class="dice sm">${a.map(f=>`<span class="die sm" role="img" aria-label="${fname(f)}">${face(f)}</span>`).join('')}</div>`;
 const keptDice=k=>k.flatMap(x=>Array(x.n).fill(x.f));
@@ -217,6 +217,11 @@ const reacts=l=>{const a=[0,1].filter(p=>l.r?.[p]);return a.length?`<div class="
 function lastCard(g){
   const l=g.log.at(-1);if(!l)return'';
   return`<div class="say"><b>${turnText(g,l)}</b>${g.type==='regen'?turnMore(g,l):''}${reacts(l)}<div class="acts"><button class="txt" data-a="react" data-v="${l.n}" ${busy?'disabled':''}>${l.r?.[me]?'Reactie wijzigen':'Reageer'}</button><button class="txt" data-a="log">Verloop</button></div></div>`;
+}
+function remindCard(g){
+  const r=g.remind,o=esc(S.names[other()]);if(!r)return'';
+  const t=x=>{const d=new Date(x),u=d.toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===new Date().toDateString()?u:d.toLocaleDateString('nl-BE',{weekday:'long'})+' '+u};
+  return`<div class="say">${r.last?`<span>Laatste herinnering: ${t(r.last)}.</span>`:''}${r.ok?`<button class="b" data-a="nudge" ${busy?'disabled':''}>Herinner ${o}</button>`:`<span class="soft">Je kunt ${o} ${r.last?'opnieuw ':''}herinneren vanaf ${t(r.from)}.</span>`}</div>`;
 }
 function stakeCard(g){
   const k=g.stake,o=esc(S.names[other()]);if(!k)return'';const m=esc(k.m);
@@ -357,6 +362,7 @@ const A={
   shuffle:()=>{draft=randomFleet();draw()},
   place:async()=>{const j=await mv(cur(),{do:'place',ships:draft.map(cells)});if(j){draft=null;draw()}},
   react:v=>react(+v),log:showLog,stake:v=>act('stake',{id:gid(),ok:v==='ja'}),
+  nudge:async()=>{if(await act('nudge',{id:gid()}))toast('Herinnering verstuurd.')},
   rules:()=>modal(RULES[(cur()||over).type]+btn('','Sluiten','lite')),
   quit:async()=>{if(await modal(`<h2>Opgeven?</h2><p>${esc(S.names[other()])} wint dan dit spel.</p>${btn('ja','Opgeven','bad')}${btn('','Verder spelen','lite')}`)){const g=cur();if(g)mv(g,{do:'quit'})}},
   nopush:()=>{ls.set('nopush',1);draw()},

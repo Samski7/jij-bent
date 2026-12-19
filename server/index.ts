@@ -141,7 +141,15 @@ export function answer(g, p, ok) {
   if (!g.stake || g.stake.ok !== null || g.stake.by === p || g.done) no();
   g.stake.ok = ok === true;
 }
-export const view = (g, p) => ({ ver: g.rev, stake: g.stake ?? null, type: g.type, opt: g.opt, turn: g.turn, by: g.by, done: g.done, sum: g.sum, log: g.log, at: g.at, needs: needs(g), v: GAMES[g.type].view(g, p) });
+// Herinnering: enkel als jij op de ander wacht, en pas een uur na de laatste zet of de vorige herinnering.
+export const HOUR = 36e5;
+export function remind(g, p, now = Date.now()) {
+  const n = needs(g); if (n.includes(p) || !n.includes(other(p))) return null;
+  const last = g.nudge > g.at ? g.nudge : null, from = (last ?? g.at) + HOUR;
+  return { ok: now >= from, from, last };
+}
+const since = ms => { const h = Math.floor(ms / HOUR), d = Math.floor(h / 24); return d ? (d === 1 ? 'een dag' : d + ' dagen') : h === 1 ? 'een uur' : h + ' uur'; };
+export const view = (g, p) => ({ remind: remind(g, p), ver: g.rev, stake: g.stake ?? null, type: g.type, opt: g.opt, turn: g.turn, by: g.by, done: g.done, sum: g.sum, log: g.log, at: g.at, needs: needs(g), v: GAMES[g.type].view(g, p) });
 
 /* ---------- pushmeldingen (RFC 8291 + VAPID) ---------- */
 const EC = { name: 'ECDH', namedCurve: 'P-256' }, SIG = { name: 'ECDSA', namedCurve: 'P-256' };
@@ -170,16 +178,18 @@ async function vapid(store) {
 // Enkel echte pushdiensten, zodat niemand de server naar een willekeurig adres kan laten surfen.
 const pushHost = u => { try { const x = new URL(u); return x.protocol === 'https:' && !x.port && /(^|\.)(googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/.test(x.hostname); } catch { return false; } };
 async function notify(store, p, msg) {
-  const subs = (await store.list('sub/')).filter(d => d.body.p === p); if (!subs.length) return;
+  const subs = (await store.list('sub/')).filter(d => d.body.p === p); if (!subs.length) return 0;
   const v = await vapid(store), key = await crypto.subtle.importKey('jwk', v.jwk, SIG, false, ['sign']);
-  await Promise.allSettled(subs.map(async d => {
+  const sent = await Promise.allSettled(subs.map(async d => {
     const s = d.body.sub, t = [{ typ: 'JWT', alg: 'ES256' }, { aud: new URL(s.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: SITE }].map(x => b64(enc.encode(JSON.stringify(x)))).join('.');
     const sig = b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(t)));
     const r = await fetch(s.endpoint, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000), body: await encrypt(s, JSON.stringify(msg)),
       headers: { authorization: `vapid t=${t}.${sig}, k=${v.pub}`, 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '259200', urgency: 'high' } });
     if (r.status === 404 || r.status === 410) await store.del(d.k);
     else if (!r.ok) console.error('push', r.status, (await r.text()).slice(0, 200));
+    return r.ok;
   }));
+  return sent.filter(x => x.value).length;
 }
 
 /* ---------- verzoeken ---------- */
@@ -253,6 +263,16 @@ export async function handle(store, b, ip, later) {
       let tell = true;
       const g = await change(b.id, g => { if (b.a === 'react') tell = react(g, p, b); else answer(g, p, b.ok); }), r = b.a === 'react' && g.log.find(l => l.n === b.n).r[p];
       if (tell) ping(b.id, needs(g).includes(other(p)) ? 'Jij bent!' : LABEL[g.type], r ? `${names[p]}: ${[r.e, r.m].filter(Boolean).join(' ')}` : `${names[p]} ${g.stake.ok ? 'gaat akkoord met de inzet' : 'wil niet spelen voor de inzet'}: ${g.stake.m}`);
+      return { ...await state(store, p), game: { id: b.id, ...view(g, p) } };
+    }
+    if (b.a === 'nudge') {
+      const o = other(p), t = Date.now(); let old;
+      if (!(await store.list('sub/')).some(d => d.body.p === o)) no('nopush');
+      const g = await change(b.id, g => { const r = remind(g, p, t) ?? no('stale'); if (!r.ok) no('soon'); old = g.nudge; g.nudge = t; });
+      // Wachten op de pushdienst, zodat de app niet zegt dat iets verstuurd is wat nergens aankwam.
+      if (!await notify(store, o, { title: 'Jij bent!', body: `${names[p]} wacht al ${since(t - g.at)} op je beurt in ${LABEL[g.type]}.`, id: b.id }).catch(e => console.error('push', String(e)))) {
+        await change(b.id, g => { if (g.nudge === t) g.nudge = old; }); no('unsent');
+      }
       return { ...await state(store, p), game: { id: b.id, ...view(g, p) } };
     }
     if (b.a === 'game') {

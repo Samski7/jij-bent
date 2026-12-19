@@ -93,4 +93,19 @@ assert.ok((await call('react', { id, n: 0, e: '👏' })).ok, 'reageren na het ei
 s = await call('new', { type: 'regen', stake: 'koken' }); id = s.id; s = await call('move', { id, ver: 1, m: { do: 'quit' } }); assert.equal(s.finished[0].stake, undefined, 'zonder akkoord geen inzet');
 s = await call('new', { type: 'regen' }); id = s.id; const oud = st.M.get('game/' + id); delete oud.body.rev; delete oud.body.stake; oud.body.log = [{ p: 0, type: 'bust', kept: [], sum: 0 }]; oud.ver = 9;
 s = await call('state'); assert.equal(G().ver, 9); assert.equal(G().log[0].n, 0); assert.ok((await call('move', { id, ver: 9, p: G().turn, m: { do: 'roll' } })).ok, 'lopend spel van voor de update');
+
+// Herinnering: enkel op de beurt van de ander, één per uur, en enkel als er een melding vertrekt
+s = await call('new', { type: 'regen' }); id = s.id; const D = () => st.M.get('game/' + id).body, w = 1 - D().turn, nudge = (p = w) => call('nudge', { id, p });
+const echt = globalThis.fetch; let sent = [], status = 201; globalThis.fetch = async u => { sent.push(u); return new Response(null, { status }); };
+assert.equal((await nudge()).error, 'nopush');
+st.M.set('sub/t', { ver: 1, body: { p: 1 - w, sub: { endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: ua.getPublicKey('base64url'), auth: auth.toString('base64url') } } } });
+assert.equal((await nudge()).error, 'soon', 'net gespeeld'); D().at -= 5 * 36e5;
+assert.equal((await nudge(1 - w)).error, 'nopush', 'zelf aan de beurt, en de ander heeft geen meldingen');
+st.M.set('sub/u', { ver: 1, body: { ...st.M.get('sub/t').body, p: w } }); assert.equal((await nudge(1 - w)).error, 'stale', 'zelf aan de beurt'); st.M.delete('sub/u');
+status = 500; assert.equal((await nudge()).error, 'unsent'); assert.equal(D().nudge, undefined, 'mislukt telt niet'); status = 201; sent = [];
+const rv = D().rev, dubbel = await Promise.all([nudge(), nudge()]); assert.deepEqual(dubbel.map(x => x.error ?? 'ok').sort(), ['ok', 'soon']); assert.equal(sent.length, 1);
+assert.equal(D().rev, rv); const ok = dubbel.find(x => x.ok).game.remind; assert.equal(ok.ok, false); assert.ok(ok.last);
+D().nudge -= 36e5; assert.ok((await nudge()).ok, 'na een uur mag het opnieuw');
+s = await call('move', { id, ver: rv, p: 1 - w, m: { do: 'quit' } }); assert.equal(s.game.remind, null); assert.equal((await nudge()).error, 'stale');
+globalThis.fetch = echt; console.log('herinnering ok');
 console.log('verzoeken ok');
