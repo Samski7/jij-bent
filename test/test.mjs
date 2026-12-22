@@ -54,6 +54,11 @@ for (let i = 0; i < 600; i++) {
   }
   assert.ok(view(g, 0).v.fleet);
 }
+// Radar: één keer, kost een schot, en enkel als hij aan staat
+g = create('zee', {}, 0, '', 0); assert.equal(g.turn, 0); const vl = [5, 4, 3, 3, 2].map((n, i) => Array.from({ length: n }, (_, k) => i * 20 + k)); move(g, 0, { do: 'place', ships: vl }); assert.throws(() => move(g, 0, { do: 'radar', c: 11 })); move(g, 1, { do: 'place', ships: vl });
+for (const c of [5, 10, 19, 95, 1.5, 'x']) assert.throws(() => move(g, 0, { do: 'radar', c })); move(g, 0, { do: 'radar', c: 14 }); assert.deepEqual(view(g, 0).v.mine.radar, { c: 14, found: [3, 4, 23] }); assert.equal(g.s.left, 4); assert.throws(() => move(g, 0, { do: 'radar', c: 55 }));
+move(g, 0, { do: 'shoot', cs: [99, 98, 97, 96] }); assert.equal(g.turn, 1); assert.deepEqual([g.log[0].radar, g.log[0].found], [14, 3]); move(g, 1, { do: 'shoot', cs: [99, 98, 97, 96] }); move(g, 1, { do: 'radar', c: 55 }); assert.equal(g.turn, 0, 'radar als laatste schot'); assert.equal(g.log[1].radar, 55); assert.equal(g.s.scan, undefined);
+g = create('zee', { radar: false }, 0); move(g, 0, { do: 'place', ships: vl }); move(g, 1, { do: 'place', ships: vl }); assert.throws(() => move(g, g.turn, { do: 'radar', c: 14 }));
 console.log('zeeslag ok');
 
 // Yahtzee
@@ -69,6 +74,7 @@ for (let i = 0; i < 300; i++) {
   assert.equal(g.log.length, 26); const v = view(g, 0).v; assert.deepEqual(g.sum.score, v.sum.map(x => x.total)); assert.equal(g.sum.w, v.sum[0].total === v.sum[1].total ? -1 : +(v.sum[1].total > v.sum[0].total));
 }
 g = create('yahtzee', {}, 0); g.turn = 0; g.s.sheets[0] = { y: 50 }; g.s.dice = [2,2,2,2,2]; g.s.left = 0; move(g, 0, { do: 'score', k: '2' }); assert.equal(g.s.extra[0], 100); assert.equal(view(g, 0).v.sum[0].total, 160);
+g = create('yahtzee', { turns: 6 }, 0); while (!g.done) { move(g, g.turn, { do: 'roll' }); move(g, g.turn, { do: 'score', k: Object.keys(view(g, 0).v.options)[0] }); } assert.equal(g.log.length, 12); assert.equal(g.sum.kort, true);
 console.log('yahtzee ok');
 
 // Woordraadsel en Mastermind
@@ -81,6 +87,8 @@ move(g, 0, { do: 'guess', v: 'eerst' }, dict); assert.equal(JSON.stringify(view(
 move(g, 0, { do: 'guess', v: 'lente' }, dict); assert.deepEqual(needs(g), [1]); assert.equal(JSON.stringify(view(g, 1)).includes('lente'), true, 'eigen woord zichtbaar');
 for (let i = 0; i < 6; i++) { assert.equal(view(g, 1).v.answer, null); move(g, 1, { do: 'guess', v: 'boter' }, dict); } assert.ok(g.done); assert.equal(g.sum.w, 0); assert.deepEqual(g.sum.score, [2, 7]); assert.equal(view(g, 1).v.answer, 'kabel');
 g = create('master', {}, 0); move(g, 1, { do: 'set', v: '0011' }); move(g, 0, { do: 'set', v: '5555' }); assert.throws(() => move(g, 0, { do: 'guess', v: '0016' })); move(g, 1, { do: 'guess', v: '5555' }); move(g, 0, { do: 'guess', v: '0011' }); assert.ok(g.done); assert.equal(g.sum.w, -1);
+g = create('raadsel', { len: 7 }, 0); assert.throws(() => move(g, 0, { do: 'set', v: 'kabel' }, dict)); move(g, 0, { do: 'set', v: 'fietsen' }, dict); move(g, 1, { do: 'set', v: 'dansers' }, dict);
+move(g, 0, { do: 'guess', v: 'dansers' }, dict); move(g, 1, { do: 'guess', v: 'dansers' }, dict); assert.equal(g.done, false); move(g, 1, { do: 'guess', v: 'fietsen' }, dict); assert.ok(g.done); assert.deepEqual([g.sum.w, g.sum.len], [0, 7]); assert.equal(create('raadsel', { len: 9 }, 0).opt.len, 5);
 console.log('raadsel en mastermind ok');
 
 // Scrabble
@@ -173,6 +181,9 @@ s = await call('move', { id, ver: rv, p: 1 - w, m: { do: 'quit' } }); assert.equ
 globalThis.fetch = echt; console.log('herinnering ok');
 // Lopend spel in de oude vorm met één schot gaat verder met vijf schoten
 s = await call('new', { type: 'zee' }); id = s.id; Object.assign(D().opt, { mode: 'klassiek' }); D().s.left = 1; s = await call('state'); assert.equal(G().v.left, 5); assert.equal(G().opt.mode, 'salvo');
+assert.deepEqual((await call('words', { words: ['kat', 'zzz', 'is'] })).known, [true, false, true]); assert.equal((await call('words', { words: ['KAT'] })).error, 'rule');
+// De verliezer begint het volgende spel van dezelfde soort
+for (const w of [0, 1, 0, 1, 1]) { s = await call('new', { type: 'scrabble' }); id = s.id; await call('move', { id, ver: 1, p: 1 - w, m: { do: 'quit' } }); await new Promise(r => setTimeout(r, 3)); s = await call('new', { type: 'scrabble' }); id = s.id; assert.equal(G().turn, 1 - w); await call('move', { id, ver: 1, p: 1 - w, m: { do: 'quit' } }); await new Promise(r => setTimeout(r, 3)); }
 // Woorden worden vanzelf geladen, en een fout woord komt met naam terug
 s = await call('new', { type: 'raadsel' }); id = s.id; assert.deepEqual(await call('move', { id, ver: 1, m: { do: 'set', v: 'zzzzz' } }), { ok: false, error: 'word', word: 'zzzzz' }); s = await call('move', { id, ver: 1, m: { do: 'set', v: 'kabel' } }); assert.equal(G().v.code, 'kabel');
 s = await call('move', { id, ver: 2, p: 1, m: { do: 'set', v: 'lente' } }); assert.equal(s.ok, true); assert.equal(G().ver, 3);

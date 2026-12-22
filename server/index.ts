@@ -80,17 +80,18 @@ function fleetOk(ships) {
 }
 const sunk = (g, p) => (g.s.ships[p] ?? []).filter(c => c.every(x => g.s.shots[other(p)].includes(x)));
 const zee = {
-  start(g) { g.s = { ships: [null, null], shots: [[], []], cur: [], left: SALVO }; },
+  start(g) { g.s = { ships: [null, null], shots: [[], []], cur: [], left: SALVO, radar: [null, null] }; },
   free: (g, p, m) => m?.do === 'place',
   needs: g => g.s.ships.includes(null) ? [0, 1].filter(p => !g.s.ships[p]) : [g.turn],
   view(g, p) {
     const s = g.s, o = other(p), hits = q => s.shots[q].filter(c => s.ships[other(q)].some(x => x.includes(c)));
     return { placed: s.ships.map(Boolean), ships: s.ships[p], cur: s.cur, left: s.left,
-      mine: { shots: s.shots[p], hits: hits(p), sunk: sunk(g, o) }, theirs: { shots: s.shots[o], hits: hits(o), sunk: sunk(g, p) },
+      mine: { shots: s.shots[p], hits: hits(p), sunk: sunk(g, o), radar: s.radar?.[p] ?? null }, theirs: { shots: s.shots[o], hits: hits(o), sunk: sunk(g, p), radar: s.radar?.[o] ?? null },
       fleet: g.done ? s.ships[o] : null };
   },
   move(g, p, m) {
     const s = g.s, o = other(p);
+    const end = () => { g.log.push({ p, shots: s.cur, ...(s.scan === undefined ? {} : { radar: s.scan, found: s.radar[p].found.length }) }); s.cur = []; delete s.scan; s.left = SALVO; g.turn = o; };
     if (m.do === 'place') {
       if (s.ships[p] || !fleetOk(m.ships)) no();
       s.ships[p] = m.ships;
@@ -107,13 +108,20 @@ const zee = {
         if (won = sunk(g, o).length === FLEET.length) break;
       }
       if (won || !s.left) {
-        g.log.push({ p, shots: s.cur }); s.cur = []; s.left = SALVO; g.turn = o;
-        if (won) finish(g, p, [sunk(g, 1).length, sunk(g, 0).length]);
+        end(); if (won) finish(g, p, [sunk(g, 1).length, sunk(g, 0).length], { shots: s.shots[p].length });
       }
+    } else if (m.do === 'radar') {
+      // Eén keer per spel: toont de schepen in een vak van 3 op 3 en kost een schot.
+      const r = Math.floor(m.c / 10), k = m.c % 10;
+      if (!g.opt.radar || s.radar[p] || s.ships.includes(null) || !Number.isInteger(m.c) || r < 1 || r > 8 || k < 1 || k > 8) no();
+      const all = s.ships[o].flat(), cells = [-11, -10, -9, -1, 0, 1, 9, 10, 11].map(d => m.c + d);
+      s.radar[p] = { c: m.c, found: cells.filter(c => all.includes(c)) }; s.scan = m.c;
+      if (!--s.left) end();
     } else no();
   },
   text(g, p, n) {
     const l = g.log.at(-1); if (!l) return `${n} heeft de vloot klaar.`;
+    if (!l.shots.length) return `${n} gebruikte de radar.`;
     const h = l.shots.filter(x => x.hit).length, d = l.shots.filter(x => x.sunk).length;
     return d ? `${n} heeft ${d === 1 ? 'een schip' : d + ' schepen'} van je gezonken!` : h ? `${n} raakte je ${h} keer.` : `${n} schoot in het water.`;
   },
@@ -152,7 +160,7 @@ const yahtzee = {
       const pts = points(s.dice, m.k, sh), extra = sh.y === 50 && s.dice.every(d => d === s.dice[0]) ? 100 : 0;
       sh[m.k] = pts; s.extra[p] += extra;
       g.log.push({ p, k: m.k, pts, dice: s.dice, extra }); s.dice = null; s.left = 3; g.turn = other(p);
-      if (s.sheets.every(x => Object.keys(x).length === CATS.length)) { const t = [0, 1].map(q => tally(s.sheets[q], s.extra[q]).total); finish(g, best(t), t); }
+      if (s.sheets.every(x => Object.keys(x).length >= (g.opt.turns ?? 13))) { const t = [0, 1].map(q => tally(s.sheets[q], s.extra[q]).total); finish(g, best(t), t, g.opt.turns === 6 ? { kort: true } : {}); }
     } else no();
   },
   text: (g, p, n) => { const l = g.log.at(-1); return l ? `${n} scoorde ${l.pts + l.extra} punten.` : ''; },
@@ -174,8 +182,8 @@ export function letters(code, g) {
   return r.join('');
 }
 export const pins = (code, g) => { const r = letters(code, g); return 'g'.repeat(r.split('g').length - 1) + 'y'.repeat(r.split('y').length - 1); };
-const kraak = ({ max, len, form, judge, what }) => {
-  const solved = (g, p) => g.s.tries[p].at(-1)?.r === 'g'.repeat(len), ready = (g, p) => solved(g, p) || g.s.tries[p].length === max;
+const kraak = ({ max, size, chars, judge, what }) => {
+  const solved = (g, p) => g.s.tries[p].at(-1)?.r === 'g'.repeat(size(g)), ready = (g, p) => solved(g, p) || g.s.tries[p].length === max;
   return {
     start: g => { g.s = { code: [null, null], tries: [[], []] }; },
     // Jullie spelen los van elkaar, dus een zet van de ander mag de jouwe niet weigeren. n houdt een dubbeltik tegen.
@@ -184,20 +192,20 @@ const kraak = ({ max, len, form, judge, what }) => {
     view: (g, p) => ({ set: g.s.code.map(Boolean), code: g.s.code[p], mine: g.s.tries[p], theirs: g.s.tries[other(p)], solved: [0, 1].map(q => solved(g, q)), max, answer: g.done || ready(g, p) ? g.s.code[other(p)] : null }),
     move(g, p, m, dict) {
       const s = g.s, o = other(p);
-      if (typeof m.v !== 'string' || !form.test(m.v)) no();
-      if (len === 5) known(dict, [m.v]);
+      if (typeof m.v !== 'string' || m.v.length !== size(g) || !chars.test(m.v)) no();
+      if (what === 'woord') known(dict, [m.v]);
       if (m.do === 'set') { if (s.code[p]) no(); s.code[p] = m.v; return; }
       if (m.do !== 'guess' || s.code.includes(null)) no();
       s.tries[p].push({ g: m.v, r: judge(s.code[o], m.v) });
       if (!ready(g, p)) return;
       g.log.push({ p, tries: s.tries[p].length, ok: solved(g, p), code: s.code[o] });
-      if (ready(g, o)) { const t = [0, 1].map(q => solved(g, q) ? s.tries[q].length : max + 1); finish(g, best(t.map(x => -x)), t); }
+      if (ready(g, o)) { const t = [0, 1].map(q => solved(g, q) ? s.tries[q].length : max + 1); finish(g, best(t.map(x => -x)), t, what === 'woord' ? { len: size(g) } : {}); }
     },
     text: (g, p, n) => { const l = g.log.at(-1); return !l ? `${n} koos een ${what}. Je kunt beginnen raden.` : l.ok ? `${n} raadde je ${what} in ${l.tries} ${l.tries === 1 ? 'beurt' : 'beurten'}.` : `${n} kon je ${what} niet raden.`; },
   };
 };
-const raadsel = kraak({ max: 6, len: 5, form: /^[a-z]{5}$/, judge: letters, what: 'woord' });
-const master = kraak({ max: 10, len: 4, form: /^[0-5]{4}$/, judge: pins, what: 'code' });
+const raadsel = kraak({ max: 6, size: g => g.opt.len ?? 5, chars: /^[a-z]+$/, judge: letters, what: 'woord' });
+const master = kraak({ max: 10, size: () => 4, chars: /^[0-5]+$/, judge: pins, what: 'code' });
 
 /* ---------- scrabble: bord van 225 tekens, '.' is leeg en een hoofdletter is een blanco ---------- */
 export const BAG = 'eeeeeeeeeeeeeeeeeennnnnnnnnnaaaaaaooooooiiiidddddrrrrrsssssttttt' + 'gggkkklllmmmbbppuuuffhhjjvvzzccwwxyq??';
@@ -245,21 +253,23 @@ const scrabble = {
     } else if (m.do === 'pass') { s.zero++; g.log.push({ p, type: 'pass' }); }
     else no();
     g.turn = o;
+    const done = () => { const t = g.log.filter(l => l.type === 'lay').reduce((a, l) => l.pts > (a?.pts ?? -1) ? l : a, null); finish(g, best(s.score), [...s.score], t ? { top: { p: t.p, w: t.words[0], pts: t.pts } } : {}); };
     const rest = s.racks.map(r => plus(r.map(l => VAL[l] || 0)));
-    if (!s.racks[p].length && !s.bag.length) { s.score[p] += rest[o]; s.score[o] -= rest[o]; finish(g, best(s.score), [...s.score]); }
-    else if (s.zero >= 4) { s.score = s.score.map((x, q) => x - rest[q]); finish(g, best(s.score), [...s.score]); }
+    if (!s.racks[p].length && !s.bag.length) { s.score[p] += rest[o]; s.score[o] -= rest[o]; done(); }
+    else if (s.zero >= 4) { s.score = s.score.map((x, q) => x - rest[q]); done(); }
   },
   text: (g, p, n) => { const l = g.log.at(-1); return l?.type === 'lay' ? `${n} legde ${l.words[0].toUpperCase()} voor ${l.pts} punten.` : l?.type === 'swap' ? `${n} ruilde letters.` : `${n} paste.`; },
 };
 
 const GAMES = { regen, zee, yahtzee, scrabble, raadsel, master }, LABEL = { regen: 'Regenwormen', zee: 'Zeeslag', yahtzee: 'Yahtzee', scrabble: 'Scrabble', raadsel: 'Woordraadsel', master: 'Mastermind' };
 const BEGIN = { zee: 'Zet je schepen klaar.', raadsel: 'Kies een woord.', master: 'Kies een code.' };
-const finish = (g, w, sc) => { g.done = true; g.sum = { type: g.type, w, score: sc, t: Date.now(), ...(g.stake?.ok ? { stake: g.stake.m } : {}) }; };
+const finish = (g, w, sc, extra) => { g.done = true; g.sum = { type: g.type, w, score: sc, t: Date.now(), ...extra, ...(g.stake?.ok ? { stake: g.stake.m } : {}) }; };
 const line = (m, n) => [...String(m ?? '').replace(/\s+/g, ' ').trim()].slice(0, n).join('');
 export const EMOJI = ['😂', '😱', '😡', '👏', '❤️', '🍀'];
-export function create(type, opt, by, stake) {
+const OPT = { zee: o => ({ mode: 'salvo', radar: o?.radar !== false }), yahtzee: o => ({ turns: o?.turns === 6 ? 6 : 13 }), raadsel: o => ({ len: [6, 7].includes(o?.len) ? o.len : 5 }) };
+export function create(type, opt, by, stake, first) {
   if (!Object.hasOwn(GAMES, type)) no();
-  const g = { type, opt: type === 'zee' ? { mode: 'salvo' } : {}, turn: rnd(2), by, rev: 1, stake: line(stake, 60) ? { m: line(stake, 60), by, ok: null } : null, done: false, log: [], created: Date.now(), at: Date.now() };
+  const g = { type, opt: OPT[type]?.(opt) ?? {}, turn: first ?? rnd(2), by, rev: 1, stake: line(stake, 60) ? { m: line(stake, 60), by, ok: null } : null, done: false, log: [], created: Date.now(), at: Date.now() };
   GAMES[type].start(g); return g;
 }
 // Elke beurt krijgt een vast nummer (voor reacties); rev telt enkel zetten, zodat een reactie de zet van de ander nooit blokkeert.
@@ -388,7 +398,9 @@ export async function handle(store, b, ip, later) {
     }
     if (b.a === 'new') {
       if ((await store.active()).length >= 8) no('full');
-      const g = create(b.type, b.opt, p, b.stake), id = crypto.randomUUID().slice(0, 8);
+      // Wie dit spel de vorige keer verloor, begint.
+      const prev = (await store.finished()).filter(f => f.type === b.type).reduce((a, f) => !a || f.t > a.t ? f : a, null);
+      const g = create(b.type, b.opt, p, b.stake, prev && prev.w >= 0 ? other(prev.w) : undefined), id = crypto.randomUUID().slice(0, 8);
       if (!await store.add('game/' + id, g)) no('stale');
       const q = needs(g).includes(other(p));
       ping(id, q ? 'Jij bent!' : 'Nieuw spel', `${names[p]} startte ${LABEL[g.type]}. ` + (BEGIN[g.type] ?? (q ? 'Jij mag beginnen.' : `${names[p]} begint.`)) + (g.stake ? ` Inzet voor de verliezer: ${g.stake.m}` : ''));
@@ -419,6 +431,11 @@ export async function handle(store, b, ip, later) {
         await change(b.id, g => { if (g.nudge === t) g.nudge = old; }); no('unsent');
       }
       return { ...await state(store, p), game: { id: b.id, ...view(g, p) } };
+    }
+    if (b.a === 'words') {
+      const w = b.words; if (!Array.isArray(w) || !w.length || w.length > 10 || w.some(x => typeof x !== 'string' || !/^[a-z]{2,15}$/.test(x))) no();
+      const d = Object.fromEntries(await Promise.all([...new Set(w.map(x => x[0]))].map(async l => [l, await store.words(l)])));
+      return { ok: true, known: w.map(x => d[x[0]].includes('\n' + x + '\n')) };
     }
     if (b.a === 'game') {
       const d = /^[a-f0-9]{8}$/.test(b.id) ? await store.get('game/' + b.id) : null; if (!d) no('gone');

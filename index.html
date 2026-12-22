@@ -78,6 +78,7 @@ button.die:active{transform:translateY(4px);box-shadow:inset 0 0 0 2.5px var(--i
 .sea .hit{background:#ffd84a}.sea .hit::after{content:"";width:62%;height:62%;background:var(--bad);clip-path:polygon(20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%,0 20%)}
 .sea .sunk{background:var(--bad)}.sea .sunk::after{background:#fff}.sea .rest{background:#8fa3c9}
 .sea .aim{background:#fff;box-shadow:inset 0 0 0 4px var(--bad)}.sea .fresh{box-shadow:inset 0 0 0 3px var(--ink)}.sea .sunk.fresh{box-shadow:inset 0 0 0 3px #ffd84a}
+.sea .spy{background:#f7a65a}.sea .spy::after{content:"";width:44%;height:44%;border-radius:50%;box-shadow:inset 0 0 0 3px var(--ink)}.sea .clear{background:#93c9d6}.sea .scan{background:#fff;box-shadow:inset 0 0 0 2px var(--bad)}
 .sea .h0{border-radius:45% 0 0 45%}.sea .h1{border-radius:0 45% 45% 0}.sea .v0{border-radius:45% 45% 0 0}.sea .v1{border-radius:0 0 45% 45%}
 .sea.put{touch-action:none;cursor:grab}.sea .clash{background:var(--bad)}
 .sea.small{max-width:260px;width:100%;margin:auto}
@@ -91,15 +92,20 @@ button.die:active{transform:translateY(4px);box-shadow:inset 0 0 0 2.5px var(--i
 .sheet .top{border:0;margin-bottom:6px}.sheet .top b{border-radius:10px;padding:7px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet button{border-radius:10px;background:#ffd84a;font-weight:800;min-height:40px;margin:3px 0}
 .sheet .tot{background:var(--pale);margin:0 -14px;padding:0 14px}.sheet .big b{font:400 26px/1 var(--disp)}
 /* woordraadsel en mastermind */
-.word{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;max-width:235px;width:100%;margin:-4px auto}.word span{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;box-shadow:inset 0 0 0 2px var(--line);font:400 30px/1 var(--disp);text-transform:uppercase}
+.word{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:5px;max-width:calc(var(--n)*47px);width:100%;margin:-4px auto}.word span{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;box-shadow:inset 0 0 0 2px var(--line);font:400 30px/1 var(--disp);text-transform:uppercase}
 .word .on{box-shadow:inset 0 0 0 3px var(--ink)}.word .mg,.keys .mg{background:#23774a;color:#fff;box-shadow:none}.word .my,.keys .my{background:#ffd84a;color:var(--ink);box-shadow:none}.word .mx,.keys .mx{background:#6d6886;color:#fff;box-shadow:none}
-.small .word{max-width:190px;margin:-4px 0;gap:4px}.small .word span{font-size:18px;border-radius:7px}
+.small .word{max-width:calc(var(--n)*38px);margin:-4px 0;gap:4px}.small .word span{font-size:18px;border-radius:7px}
 .keys{display:grid;gap:6px;margin:0 -8px}.keys div{display:flex;gap:4px;justify-content:center}.keys button{flex:1;max-width:46px;min-height:50px;border-radius:8px;background:var(--pale);font-weight:800;font-size:18px;text-transform:uppercase}.keys .w{max-width:72px;flex:1.6}
 .code{display:flex;gap:8px;align-items:center;justify-content:center}.peg{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;box-shadow:inset 0 0 0 2px var(--line);color:#fff;min-height:0}
 .peg.k0{background:#c4213c}.peg.k1{background:#2540c8}.peg.k2{background:#ffd84a;color:var(--ink)}.peg.k3{background:#23774a}.peg.k4{background:#7d3bb0}.peg.k5{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
 .pal{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;justify-items:center;padding:12px 0 2px;border-top:1px solid var(--line)}.pal .peg{width:100%;max-width:48px;height:auto;aspect-ratio:1}
 .pins{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-left:8px}.pins i{width:16px;height:16px;border-radius:50%;background:var(--pale)}.pins .mg{background:var(--ink)}.pins .my{background:#fff;box-shadow:inset 0 0 0 3.5px var(--ink)}
 .small .code{justify-content:flex-start}.small .peg{width:30px;height:30px;font-size:14px}.small .pins i{width:12px;height:12px}
+.rack .lt,.bd .mine{touch-action:none}.rack .used{pointer-events:auto}.bd .over{box-shadow:inset 0 0 0 3px var(--ink)!important}.rack .over{transform:translateY(-5px)}
+.ghost{position:fixed!important;left:0;top:0;width:44px;height:44px;border-radius:9px;z-index:8;display:grid;place-items:center;pointer-events:none;font-size:25px!important;box-shadow:0 0 0 2px var(--ink),0 8px 14px #17123a66}.ghost sub{font-size:11px!important;right:5px;bottom:4px}
+.wk{display:flex;flex-wrap:wrap;gap:4px 12px;font-weight:600}.wk .ja{color:#1c6b40}.wk .nee{color:var(--bad)}
+.seg{border:0;margin:0;padding:0;display:grid;gap:6px;font-weight:600}.seg div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}.seg legend{padding:0 0 6px}.seg label{display:block;position:relative}.seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}.seg span{display:grid;place-items:center;min-height:46px;border-radius:12px;background:var(--pale);text-align:center;padding:4px}.seg input:checked+span{background:var(--ink);color:#fff}.seg input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+.stat{display:grid;gap:0}.stat>div{display:grid;grid-template-columns:1fr 64px 64px;gap:8px;padding:8px 0;border-top:1px solid var(--line);text-align:center;align-items:center}.stat>div:first-child{border:0}.stat span:first-child{text-align:left;font-weight:600}.stat .hd{border-radius:9px;padding:5px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rec{display:grid;gap:10px}.rec small{display:block;font-size:14px;color:var(--soft)}
 /* scrabble */
 .scr{padding:10px 8px 16px}.scr>:not(.bd){margin:0 8px}.bd{display:grid;grid-template-columns:repeat(15,1fr);gap:1.5px;background:#a9a4c2;border:1.5px solid #a9a4c2;border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .bd>*{aspect-ratio:1;min-height:0;padding:0;border-radius:0;background:var(--pale);display:grid;place-items:center;font-size:13px;font-style:normal;color:var(--ink);position:relative;overflow:hidden}
@@ -214,7 +220,7 @@ ${mine.length?`<div class="list">${mine.map(g=>row(g)).join('')}</div>`:''}
 ${wait.length?`<section class="list">${mine.length?`<h3>Wachten op ${o}</h3>`:''}${wait.map(g=>row(g,1)).join('')}</section>`:''}
 ${pushCard()}
 <section class="list"><h2>Nieuw spel</h2><div class="new n6">${Object.keys(LABEL).map(t=>`<button data-a="new" data-v="${t}" ${busy?'disabled':''}>${ART[t]}<span>${LABEL[t]}</span></button>`).join('')}</div></section>
-<section class="list"><h2>Gewonnen</h2><div class="duel">${[0,1].map(p=>`<div class="p${p}"><span>${esc(S.names[p])}</span><b>${win(p)}</b></div>`).join('')}</div>
+<section class="list"><h2>Gewonnen</h2><div class="duel">${[0,1].map(p=>`<div class="p${p}"><span>${esc(S.names[p])}</span><b>${win(p)}</b></div>`).join('')}</div>${S.finished.length?'<button class="b wide" data-a="stats">Scores en records</button>':''}
 ${S.finished.length?`<div class="card hist">${S.finished.slice(0,8).map(f=>`<div><i class="dot ${f.w<0?'':'p'+f.w}"></i><span class="grow">${LABEL[f.type]}: ${f.w<0?'gelijkspel':esc(S.names[f.w])+' wint'}${f.quit?' (opgegeven)':['regen','yahtzee','scrabble'].includes(f.type)?`, ${Math.max(...f.score)}–${Math.min(...f.score)}`:KR[f.type]&&f.w>=0?` in ${f.score[f.w]} ${f.score[f.w]===1?'beurt':'beurten'}`:''}${f.stake&&f.w>=0?`<br><span class="soft">Inzet voor ${esc(S.names[1-f.w])}: ${esc(f.stake)}</span>`:''}</span><span class="soft">${new Date(f.t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>`:''}</section>`;
 }
 function sub(g){
@@ -228,6 +234,7 @@ function sub(g){
   if(g.type==='yahtzee')return`${g.v.sum[me].total} tegen ${g.v.sum[other()].total}, ${l.p===me?'jij':w} scoorde ${l.pts+l.extra}`;
   if(g.type==='scrabble')return`${g.v.score[me]} tegen ${g.v.score[other()]}, ${l.p===me?'jij':w} ${l.type==='lay'?'legde '+l.words[0].toUpperCase():l.type==='swap'?'ruilde':'paste'}`;
   if(g.type==='regen')return l.type==='steal'?`${w} pikte tegel ${l.tile}`:l.type==='take'?`${w} nam tegel ${l.tile}`:`${w} had pech`;
+  if(!l.shots.length)return`${w} gebruikte de radar`;
   const h=l.shots.filter(s=>s.hit).length;return h?`${w} raakte ${h} keer`:`${w} schoot in het water`;
 }
 
@@ -297,13 +304,16 @@ function randomFleet(){const d=[];FLEET.forEach((n,i)=>{let s;do s={i,n,v:Math.r
 const ends=l=>{const m={};for(const s of l){const d=s[1]-s[0]===1?'h':'v';m[s[0]]=` ${d}0`;m[s.at(-1)]=` ${d}1`}return m};
 const coord=c=>'ABCDEFGHIJ'[Math.floor(c/10)]+(c%10+1);
 function board(side,{ships=[],fresh=[],fire=false,rest=null,small=false}){
-  const hit=new Set(side.hits),shot=new Set(side.shots),sk=new Set(side.sunk.flat()),sh=new Set(ships.flat()),fr=new Set(fresh),re=new Set((rest||[]).flat()),en=ends([...ships,...(rest||[]),...side.sunk]);
+  const hit=new Set(side.hits),shot=new Set(side.shots),sk=new Set(side.sunk.flat()),sh=new Set(ships.flat()),fr=new Set(fresh),re=new Set((rest||[]).flat()),en=ends([...ships,...(rest||[]),...side.sunk]),ra=small?[]:side.radar?around(side.radar.c):[],fo=new Set(small?[]:side.radar?.found),sc=fire&&scan>=0&&scan!==null?around(scan):[];
   return`<div class="sea ${small?'small':''}">${Array.from({length:100},(_,c)=>{
-    const s=sk.has(c)?'hit sunk':hit.has(c)?'hit':shot.has(c)?'miss':sh.has(c)?'ship':re.has(c)?'rest':'',k=s+(s&&s!=='miss'?en[c]||'':'')+(fr.has(c)?' fresh':'')+(fire&&aim.includes(c)?' aim':'');
-    return fire&&!shot.has(c)?`<button class="${k}" data-a="aim" data-v="${c}" aria-label="${coord(c)}" aria-pressed="${aim.includes(c)}"></button>`:`<i class="${k}" ${s?`role="img" aria-label="${coord(c)} ${sk.has(c)?'gezonken':hit.has(c)?'raak':shot.has(c)?'mis':'schip'}"`:''}></i>`}).join('')}</div>`;
+    const s=sk.has(c)?'hit sunk':hit.has(c)?'hit':shot.has(c)?'miss':sh.has(c)?'ship':re.has(c)?'rest':'',k=s+(s&&s!=='miss'?en[c]||'':'')+(fr.has(c)?' fresh':'')+(!s&&fo.has(c)?' spy':!s&&ra.includes(c)?' clear':'')+(sc.includes(c)?' scan':fire&&aim.includes(c)?' aim':'');
+    return fire&&(scan!==null||!shot.has(c))?`<button class="${k}" data-a="aim" data-v="${c}" aria-label="${coord(c)}" aria-pressed="${aim.includes(c)}"></button>`:`<i class="${k}" ${s?`role="img" aria-label="${coord(c)} ${sk.has(c)?'gezonken':hit.has(c)?'raak':shot.has(c)?'mis':'schip'}"`:''}></i>`}).join('')}</div>`;
 }
 const fleet=side=>{const s=side.sunk.map(x=>x.length);return`<div class="fleet">${FLEET.map(n=>{const i=s.indexOf(n),x=i>=0;if(x)s.splice(i,1);return`<span class="${x?'x':''}" role="img" aria-label="schip van ${n}${x?', gezonken':''}">${'<i></i>'.repeat(n)}</span>`}).join('')}</div>`};
+let scan=null; // null: gewoon schieten, -1: radar zonder plaats, anders het midden van het vak
+const around=c=>[-11,-10,-9,-1,0,1,9,10,11].map(d=>c+d),mid=c=>Math.min(8,Math.max(1,Math.floor(c/10)))*10+Math.min(8,Math.max(1,c%10));
 function shotText(l){
+  if(l.radar!==undefined){const a=`${l.p===me?'Je':esc(S.names[l.p])} gebruikte de radar rond ${coord(l.radar)}: ${l.found?`${l.found} ${l.found===1?'vakje':'vakjes'} met een schip`:'niets gevonden'}.`;return l.shots.length?a+' '+shotText({p:l.p,shots:l.shots}):a}
   const w=l.p===me?'Je':esc(S.names[l.p]),h=l.shots.filter(s=>s.hit).length,d=l.shots.filter(s=>s.sunk).length;
   return`${w} schoot ${l.shots.length} keer: ${h?h+' raak':'alles mis'}${d?`, ${d===1?'één schip':d+' schepen'} gezonken`:''}.`;
 }
@@ -315,10 +325,10 @@ function zee(g,my){
 <div class="row"><button class="b lite" data-a="shuffle" ${busy?'disabled':''}>Door elkaar</button><button class="b grow" data-a="place" ${busy?'disabled':''}>Klaar</button></div></section>`;
   }
   const lm=g.log.findLast(l=>l.p===me),lo=g.log.findLast(l=>l.p!==me);
-  if(my)aim=aim.filter(c=>!v.mine.shots.includes(c)).slice(0,v.left);
+  if(!my||v.mine.radar)scan=null;if(my)aim=aim.filter(c=>!v.mine.shots.includes(c)).slice(0,v.left);
   const attack=`<section class="card"><div class="row"><h3 class="grow">Zee van ${o}</h3>${my?`<div class="ammo" role="img" aria-label="nog ${v.left} schoten">${Array.from({length:5},(_,i)=>`<i class="${i<v.left?'':'u'}"></i>`).join('')}</div>`:''}</div>
 ${board(v.mine,{fire:my,fresh:(my?v.cur:lm?.shots||[]).map(s=>s.c),rest:v.fleet})}${fleet(v.mine)}
-${my?`<p class="soft">Een treffer kost geen schot.</p><button class="b wide" data-a="fire" ${!aim.length||busy?'disabled':''}>${busy?'Vuur…':aim.length?'Vuur op '+aim.map(coord).join(', '):v.left===1?'Duid 1 vakje aan':`Duid ${v.left} vakjes aan`}</button>`:''}</section>`;
+${my&&scan!==null?`<p>${scan<0?'<b>Tik op een vakje.</b> De radar toont welke schepen er in het vak van 3 op 3 errond liggen.':`Radar rond ${coord(scan)}. Dit kost één schot en kan maar één keer per spel.`}</p><div class="row"><button class="b lite" data-a="scanoff">Annuleren</button><button class="b grow" data-a="radar" ${scan<0||busy?'disabled':''}>Verkennen</button></div>`:my?`<div class="row"><p class="soft grow">Een treffer kost geen schot.</p>${g.opt.radar&&!v.mine.radar?`<button class="b lite" data-a="scanon" ${busy?'disabled':''}>Radar</button>`:''}</div><button class="b wide" data-a="fire" ${!aim.length||busy?'disabled':''}>${busy?'Vuur…':aim.length?'Vuur op '+aim.map(coord).join(', '):v.left===1?'Duid 1 vakje aan':`Duid ${v.left} vakjes aan`}</button>`:''}</section>`;
   const own=`<section class="card"><h3>Jouw zee</h3>${lo&&lo!==g.log.at(-1)?`<p class="soft">${shotText(lo)}</p>`:''}${board(v.theirs,{ships:v.ships||[],fresh:(my||g.done?lo?.shots||[]:v.cur).map(s=>s.c),small:true})}${fleet(v.theirs)}</section>`;
   if(!g.done&&!v.placed[other()])return`<p>${o} zet de schepen nog klaar.</p>`+own;
   return g.done||my?lastCard(g)+attack+own:attack+lastCard(g)+own;
@@ -360,35 +370,36 @@ ${v.left?`<button class="b wide" data-a="yroll" ${busy||hold.length===5?'disable
     :v.dice&&!g.done?`<section class="card"><h3>${o} gooide</h3><div class="dice five">${v.dice.map(f=>`<span class="die" role="img" aria-label="${f}">${pface(f)}</span>`).join('')}</div></section>`:'';
   const cell=(p,k)=>{const x=v.sheets[p][k];return x!==undefined?`<b>${x}</b>`:my&&p===me&&v.options&&!rolling?`<button data-a="score" data-v="${k}" ${busy?'disabled':''} aria-label="${CAT[k]}: ${v.options[k]} punten">${v.options[k]}</button>`:'<i></i>'};
   const line=([k,t])=>`<div><span>${t}</span>${cell(me,k)}${cell(other(),k)}</div>`,sum=(t,f,c='')=>`<div class="tot ${c}"><span>${t}</span><b>${f(v.sum[me])}</b><b>${f(v.sum[other()])}</b></div>`;
-  return`${roll}${lastCard(g)}<section class="card sheet"><div class="top"><span></span><b class="p${me}">Jij</b><b class="p${other()}">${o}</b></div>${CATS.slice(0,6).map(line).join('')}${sum('Bonus vanaf 63',x=>x.bonus||x.top+'/63')}${CATS.slice(6).map(line).join('')}${v.extra.some(Boolean)?sum('Extra Yahtzees',x=>x.extra):''}${sum('Totaal',x=>x.total,'big')}</section>`;
+  return`${roll}${lastCard(g)}${g.opt.turns===6&&!g.done?`<p class="say">Korte versie: vul zes vakken naar keuze. Jij hebt er nog ${6-Object.keys(v.sheets[me]).length}, ${o} nog ${6-Object.keys(v.sheets[other()]).length}.</p>`:''}<section class="card sheet"><div class="top"><span></span><b class="p${me}">Jij</b><b class="p${other()}">${o}</b></div>${CATS.slice(0,6).map(line).join('')}${sum('Bonus vanaf 63',x=>x.bonus||x.top+'/63')}${CATS.slice(6).map(line).join('')}${v.extra.some(Boolean)?sum('Extra Yahtzees',x=>x.extra):''}${sum('Totaal',x=>x.total,'big')}</section>`;
 }
 
 /* ---------- woordraadsel en mastermind ---------- */
 const KLEUR=['rood','blauw','geel','groen','paars','wit'];let typ='';
-const KR={raadsel:{n:5,wat:'woord',set:'Kies een woord van vijf letters. Je ziet daarna hoe de ander het probeert te raden.'},master:{n:4,wat:'code',set:'Kies een code van vier kleuren. Een kleur mag meer dan eens.'}};
+const KR={raadsel:{wat:'woord',set:'Kies een woord van # letters. Je ziet daarna hoe de ander het probeert te raden.'},master:{wat:'code',set:'Kies een code van vier kleuren. Een kleur mag meer dan eens.'}};
+const lang=g=>g.type==='raadsel'?g.opt.len||5:4,TEL={5:'vijf',6:'zes',7:'zeven'};
 const MERK={g:'juist',y:'verkeerde plaats',x:'niet in het woord'};
-function guessRow(type,t,cur){
-  const n=KR[type].n,a=Array.from({length:n},(_,i)=>t.g[i]);
-  if(type==='raadsel')return`<div class="word">${a.map((c,i)=>`<span class="${t.r?'m'+t.r[i]:cur&&c?'on':''}" ${t.r?`role="img" aria-label="${c}, ${MERK[t.r[i]]}"`:''}>${c||''}</span>`).join('')}</div>`;
+function guessRow(type,n,t,cur){
+  const a=Array.from({length:n},(_,i)=>t.g[i]);
+  if(type==='raadsel')return`<div class="word" style="--n:${n}">${a.map((c,i)=>`<span class="${t.r?'m'+t.r[i]:cur&&c?'on':''}" ${t.r?`role="img" aria-label="${c}, ${MERK[t.r[i]]}"`:''}>${c||''}</span>`).join('')}</div>`;
   const g=t.r?t.r.split('g').length-1:0,y=t.r?t.r.length-g:0;
   return`<div class="code">${a.map(c=>c===undefined?'<span class="peg"></span>':`<span class="peg k${c}" role="img" aria-label="${KLEUR[c]}">${+c+1}</span>`).join('')}${t.r!==undefined?`<div class="pins" role="img" aria-label="${g} juist, ${y} juiste kleur op de verkeerde plaats">${Array.from({length:4},(_,i)=>`<i class="${i<g?'mg':i<g+y?'my':''}"></i>`).join('')}</div>`:cur?'<div class="pins" style="visibility:hidden"><i></i><i></i></div>':''}</div>`;
 }
-function keys(type,v){
-  const full=typ.length===KR[type].n;
+function keys(type,v,n){
+  const full=typ.length===n;
   if(type==='master')return`<div class="pal">${KLEUR.map((k,i)=>`<button class="peg k${i}" data-a="key" data-v="${i}" aria-label="${k}" ${busy?'disabled':''}>${i+1}</button>`).join('')}</div><div class="row"><button class="b lite" data-a="bsp" ${typ&&!busy?'':'disabled'}>Wissen</button><button class="b grow" data-a="kraak" ${full&&!busy?'':'disabled'}>${v.code?'Raden':'Klaar'}</button></div>`;
   const best={};for(const t of v.code?v.mine:[])[...t.g].forEach((c,i)=>{const r=t.r[i];if(r==='g'||(r==='y'&&best[c]!=='g')||!best[c])best[c]=r});
   return`<div class="keys">${['azertyuiop','qsdfghjklm','wxcvbn'].map((r,i)=>`<div>${[...r].map(c=>`<button class="${best[c]?'m'+best[c]:''}" data-a="key" data-v="${c}" ${busy?'disabled':''} ${best[c]?`aria-label="${c}, ${MERK[best[c]]}"`:''}>${c}</button>`).join('')}${i===2?`<button class="w" data-a="bsp" aria-label="Wissen" ${busy?'disabled':''}>⌫</button>`:''}</div>`).join('')}</div><button class="b wide" data-a="kraak" ${full&&!busy?'':'disabled'}>${v.code?'Raden':'Klaar'}</button>`;
 }
 function kraak(g,my){
-  const v=g.v,k=KR[g.type],o=esc(S.names[other()]),row=(t,c)=>guessRow(g.type,t,c);
+  const v=g.v,k=KR[g.type],o=esc(S.names[other()]),n=lang(g),row=(t,c)=>guessRow(g.type,n,t,c);
   if(g.done&&!v.code)return'';
-  if(!v.code)return`<section class="card"><p><b>${k.set}</b></p>${row({g:typ},1)}${keys(g.type,v)}</section>`;
+  if(!v.code)return`<section class="card"><p><b>${k.set.replace('#',TEL[n])}</b></p>${row({g:typ},1)}${keys(g.type,v,n)}</section>`;
   const eigen=`<h3>${o} raadt jouw ${k.wat}</h3>${row({g:v.code})}`;
   if(!v.set[other()])return`<p>${o} kiest nog een ${k.wat}.</p><section class="card small"><h3>Jouw ${k.wat}</h3>${row({g:v.code})}</section>`;
   const klaar=v.answer&&!v.solved[me];
   return`<section class="card"><div class="row"><h3 class="grow">${k.wat==='code'?'Code':'Woord'} van ${o}</h3><span class="soft">${v.mine.length} van ${v.max}</span></div>
 ${v.mine.map(t=>row(t)).join('')}${my?row({g:typ},1):''}${g.type==='raadsel'&&!v.solved[me]?Array.from({length:Math.max(0,v.max-v.mine.length-(my?1:0))},()=>row({g:''})).join(''):''}
-${v.solved[me]?`<p><b>Geraden in ${v.mine.length} ${v.mine.length===1?'beurt':'beurten'}!</b></p>`:klaar?`<p><b>Niet geraden. Het was:</b></p>${row({g:v.answer})}`:''}${my?keys(g.type,v):''}</section>
+${v.solved[me]?`<p><b>Geraden in ${v.mine.length} ${v.mine.length===1?'beurt':'beurten'}!</b></p>`:klaar?`<p><b>Niet geraden. Het was:</b></p>${row({g:v.answer})}`:''}${my?keys(g.type,v,n):''}</section>
 ${lastCard(g)}<section class="card small">${eigen}${v.theirs.length?`<p class="soft">${v.theirs.length===1?'Eerste poging':v.theirs.length+' pogingen'}</p>`+v.theirs.map(t=>row(t)).join(''):'<p class="soft">Nog geen poging.</p>'}</section>`;
 }
 
@@ -412,31 +423,75 @@ function lay(bd,t){
 }
 // </lay>
 let laid=[],spot=null,dir=1,swap=null,mix=null;
-const zero=()=>{hold=[];typ='';laid=[];spot=null;dir=1;swap=null;mix=null};
+const zero=()=>{scan=null;hold=[];typ='';laid=[];spot=null;dir=1;swap=null;mix=null};
 const tileS=(l,b)=>`${b&&!l?'':l}<sub>${b?'':VAL[l]}</sub>`;
 // De volgorde op je plankje is enkel van jou: mix bewaart ze, en nieuwe letters komen achteraan.
 function rackOrder(r){const a=[...r],m=[];for(const l of mix||[]){const i=a.indexOf(l);if(i>=0){m.push(l);a.splice(i,1)}}return mix=[...m,...a]}
 function scrabble(g,my){
   const v=g.v,o=esc(S.names[other()]),r=rackOrder(v.rack),last=g.log.at(-1)?.cells||[];
-  if(!my){laid=[];spot=null;swap=null}
+  if(!my)swap=null;if(g.done){laid=[];spot=null}if(spot!==null&&v.board[spot]!=='.')spot=null;
   if(laid.some(x=>v.board[x.i]!=='.'||r[x.k]!==(x.b?'?':x.l)))laid=[];
   const at=Object.fromEntries(laid.map(x=>[x.i,x])),pl=laid.length?lay(v.board,laid.map(({i,l,b})=>({i,l,b}))):null,w=i=>`${'ABCDEFGHIJKLMNO'[i%15]}${Math.floor(i/15)+1}`;
   const bd=[...v.board].map((c,i)=>{const n=at[i],q=PREM[i],b=c!=='.'&&c<'a',l=c.toLowerCase();
     if(c!=='.')return`<i class="lt ${b?'bl':''} ${last.includes(i)?'new':''}" role="img" aria-label="${w(i)} ${l}">${tileS(l,b)}</i>`;
     const k=`${n?'lt mine '+(n.b?'bl':''):q==='.'?'':'q'+(q<'a'?q+'W':q+'l')} ${spot===i&&!n?'spot '+(dir===1?'':'dn'):''}`;
-    return my&&!swap?`<button class="${k}" data-a="spot" data-v="${i}" aria-label="${w(i)}${n?' '+n.l+', terugnemen':''}">${n?tileS(n.l,n.b):spot===i?'':i===112?'★':''}</button>`:`<i class="${k}">${i===112?'★':''}</i>`}).join('');
-  const rack=g.done?'':`<div class="rack">${r.map((l,k)=>{const used=laid.some(x=>x.k===k),s=swap?.includes(k);return my?`<button class="lt ${l==='?'?'bl':''} ${used?'used':''} ${s?'sel':''}" data-a="rack" data-v="${k}" ${used||busy?'disabled':''} ${swap?`aria-pressed="${s}"`:''} aria-label="${l==='?'?'blanco':l}">${l==='?'?'':tileS(l)}</button>`:`<i class="lt ${l==='?'?'bl':''}">${l==='?'?'':tileS(l)}</i>`}).join('')}</div>`;
-  const acts=!my?'':swap?`<p>Tik op de letters die je wilt ruilen. Je beurt is dan voorbij.</p><div class="row"><button class="b lite" data-a="swapno">Annuleren</button><button class="b grow" data-a="swapok" ${swap.length&&!busy?'':'disabled'}>Ruil ${swap.length} ${swap.length===1?'letter':'letters'}</button></div>`
-    :laid.length?`<p class="soft">${pl?pl.words.join(', ').toUpperCase():'Zo liggen de letters nog niet goed.'}</p><div class="row"><button class="b lite" data-a="undo" ${busy?'disabled':''}>Terugnemen</button><button class="b grow" data-a="lay" ${pl&&!busy?'':'disabled'}>${busy?'Even kijken…':pl?`Leg voor ${pl.pts} ${pl.pts===1?'punt':'punten'}`:'Leggen'}</button></div>`
-    :`<p class="soft">${spot===null?'Tik op een vakje en daarna op je letters.':`Je legt ${dir===1?'naar rechts':'naar beneden'}. Tik nog eens op het vakje om te draaien.`}</p><div class="row"><button class="b lite grow" data-a="mix">Schudden</button>${v.bag>=7?'<button class="b lite grow" data-a="swapgo">Ruilen</button>':''}<button class="b lite grow" data-a="pass" ${busy?'disabled':''}>Passen</button></div>`;
+    return !g.done&&!swap?`<button class="${k}" data-a="spot" data-v="${i}" aria-label="${w(i)}${n?' '+n.l+', terugnemen':''}">${n?tileS(n.l,n.b):spot===i?'':i===112?'★':''}</button>`:`<i class="${k}">${i===112?'★':''}</i>`}).join('');
+  const rack=g.done?'':`<div class="rack">${r.map((l,k)=>{const used=laid.some(x=>x.k===k),s=swap?.includes(k);return !g.done?`<button class="lt ${l==='?'?'bl':''} ${used?'used':''} ${s?'sel':''}" data-a="rack" data-v="${k}" ${used||busy?'disabled':''} ${swap?`aria-pressed="${s}"`:''} aria-label="${l==='?'?'blanco':l}">${l==='?'?'':tileS(l)}</button>`:''}).join('')}</div>`;
+  if(pl)checkWords(pl.words);const fout=pl?.words.some(w=>WK[w]===false);
+  const acts=g.done?'':swap?`<p>Tik op de letters die je wilt ruilen. Je beurt is dan voorbij.</p><div class="row"><button class="b lite" data-a="swapno">Annuleren</button><button class="b grow" data-a="swapok" ${swap.length&&!busy?'':'disabled'}>Ruil ${swap.length} ${swap.length===1?'letter':'letters'}</button></div>`
+    :laid.length?`<p class="wk">${pl?pl.words.map(w=>`<span class="${WK[w]===false?'nee':WK[w]?'ja':''}">${w.toUpperCase()}${WK[w]===false?' bestaat niet':WK[w]?' ✓':''}</span>`).join(''):'Zo liggen de letters nog niet goed.'}</p><div class="row"><button class="b lite" data-a="undo" ${busy?'disabled':''}>Terugnemen</button><button class="b grow" data-a="lay" ${pl&&!fout&&my&&!busy?'':'disabled'}>${busy?'Even kijken…':pl?`${my?'Leg voor ':''}${pl.pts} ${pl.pts===1?'punt':'punten'}`:'Leggen'}</button></div>${my?'':`<p class="soft">Leggen kan zodra jij aan de beurt bent. Legt ${o} iets op jouw plaats, dan komen je letters terug.</p>`}`
+    :`<p class="soft">${spot===null?`${my?'':'Je kunt al puzzelen terwijl je wacht. '}Sleep je letters, of tik op een vakje en daarna op je letters.`:`Je legt ${dir===1?'naar rechts':'naar beneden'}. Tik nog eens op het vakje om te draaien.`}</p><div class="row"><button class="b lite grow" data-a="mix">Schudden</button>${my&&v.bag>=7?'<button class="b lite grow" data-a="swapgo">Ruilen</button>':''}${my?`<button class="b lite grow" data-a="pass" ${busy?'disabled':''}>Passen</button>`:''}</div>`;
   return`<div class="side">${[me,other()].map(p=>`<div class="p${p}"><div><span>${p===me?'Jij':o}</span><b>${v.score[p]}</b></div></div>`).join('')}</div>
-<section class="card scr"><div class="bd">${bd}</div>${rack}${acts}<p class="soft">Nog ${v.bag} ${v.bag===1?'letter':'letters'} in de zak. ${o} heeft er ${v.count[other()]}.</p>${g.done&&v.rest&&!g.sum.quit?`<p class="soft">Over: ${[me,other()].map(p=>`${p===me?'jij':o} ${v.rest[p].join('').toUpperCase().replace(/\?/g,'blanco')||'niets'}`).join(', ')}. Dat is al verrekend.</p>`:''}<div class="key"><span><i class="qTW"></i>3× woord</span><span><i class="qDW"></i>2× woord</span><span><i class="qtl"></i>3× letter</span><span><i class="qdl"></i>2× letter</span></div></section>${lastCard(g)}`;
+<section class="card scr"><div class="bd">${bd}</div>${rack}${acts}${g.done?'':'<button class="txt" data-a="lookup" style="justify-self:start">Woord opzoeken</button>'}<p class="soft">Nog ${v.bag} ${v.bag===1?'letter':'letters'} in de zak. ${o} heeft er ${v.count[other()]}.</p>${g.done&&v.rest&&!g.sum.quit?`<p class="soft">Over: ${[me,other()].map(p=>`${p===me?'jij':o} ${v.rest[p].join('').toUpperCase().replace(/\?/g,'blanco')||'niets'}`).join(', ')}. Dat is al verrekend.</p>`:''}<div class="key"><span><i class="qTW"></i>3× woord</span><span><i class="qDW"></i>2× woord</span><span><i class="qtl"></i>3× letter</span><span><i class="qdl"></i>2× letter</span></div></section>${lastCard(g)}`;
 }
-async function place(k){
+// Woorden die je aan het leggen bent worden meteen nagekeken. WK: true, false, of null zolang het antwoord onderweg is.
+const WK={};
+async function checkWords(ws){
+  const n=[...new Set(ws)].filter(w=>WK[w]===undefined).slice(0,10);if(!n.length)return;n.forEach(w=>WK[w]=null);
+  try{const r=await call('words',{words:n});n.forEach((w,i)=>WK[w]=r.known[i])}catch{await sleep(3000);n.forEach(w=>delete WK[w])}
+  draw();
+}
+async function lookup(){
+  let w='',t='';for(;;){
+    if(!await modal(`<h2>Woord opzoeken</h2><label>Woord<input id="lk" maxlength="15" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(w)}"></label>${t}${btn('zoek','Opzoeken')}${btn('','Sluiten','lite')}`))return;
+    w=$('#lk').value.trim();const n=w.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    if(!/^[a-z]{2,15}$/.test(n)){t='<p class="err">Geef één woord van 2 tot 15 letters.</p>';continue}
+    try{const r=await call('words',{words:[n]});WK[n]=r.known[0];t=r.known[0]?`<p><b>${n.toUpperCase()} mag je leggen.</b> Zonder extra vakjes is dat ${[...n].reduce((a,c)=>a+VAL[c],0)} punten waard.</p>`:`<p class="err">${n.toUpperCase()} staat niet in de woordenlijst.</p>`}
+    catch(e){t=`<p class="err">${MSG[e.error]||MSG.server}</p>`}
+  }
+}
+/* Letters slepen: van plankje naar bord, over het bord, terug, of van plaats wisselen op je plankje. */
+let pull=null,pulled=0;
+const aimAt=e=>{const y=e.clientY-pull.up,b=document.elementFromPoint(e.clientX,y)?.closest('.bd>*');if(b)return{i:[...b.parentNode.children].indexOf(b),b};const r=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.matches?.('.rack .lt'));return r?{k:+r.dataset.v,b:r}:{}};
+addEventListener('pointerdown',e=>{
+  const g=cur();if(e.button||!g||g.type!=='scrabble'||busy||drag||swap)return;const b=e.target.closest?.('.rack .lt:not(.used),.bd .mine');if(!b)return;
+  const n=+b.dataset.v,on=b.matches('.mine');pull={id:e.pointerId,b,x:e.clientX,y:e.clientY,up:e.pointerType==='mouse'?0:38,k:on?laid.find(x=>x.i===n).k:n,from:on?n:null,ghost:null,hit:null};
+});
+addEventListener('pointermove',e=>{
+  if(!pull||e.pointerId!==pull.id)return;
+  if(!pull.ghost){if(Math.hypot(e.clientX-pull.x,e.clientY-pull.y)<8)return;
+    // drag houdt het scherm stil zolang je sleept.
+    drag={id:null};const h=pull.ghost=document.createElement('div');h.className='ghost '+pull.b.className.replace('mine','');h.innerHTML=pull.b.innerHTML;document.body.append(h);pull.b.style.opacity=.25}
+  pull.ghost.style.transform=`translate(${e.clientX-22}px,${e.clientY-pull.up-22}px)`;
+  const t=aimAt(e).b||null;if(t!==pull.hit){pull.hit?.classList.remove('over');t?.classList.add('over');pull.hit=t}
+});
+function letgo(e){
+  if(!pull||e.pointerId!==pull.id)return;const u=pull,t=u.ghost&&e.type==='pointerup'?aimAt(e):null;pull=null;if(!u.ghost)return;
+  drag=null;u.ghost.remove();pulled=Date.now();last='';const v=cur()?.v;
+  if(v&&t){
+    if(t.i!==undefined){if(v.board[t.i]==='.'&&!laid.some(x=>x.i===t.i)){spot=null;if(u.from===null){draw();place(u.k,t.i);return}laid=laid.map(x=>x.k===u.k?{...x,i:t.i}:x)}}
+    else if(u.from!==null)laid=laid.filter(x=>x.k!==u.k);
+    else if(t.k!==undefined&&t.k!==u.k){const o=mix.map((_,i)=>i);o.splice(t.k,0,...o.splice(u.k,1));mix=o.map(i=>mix[i]);laid=laid.map(x=>({...x,k:o.indexOf(x.k)}))}
+  }
+  draw();
+}
+addEventListener('pointerup',letgo);addEventListener('pointercancel',letgo);
+async function place(k,naar){
   const v=cur().v;let l=mix[k],b=l==='?';
-  if(spot===null){if(v.board[112]==='.'&&!laid.length)spot=112;else return toast('Tik eerst op een vakje op het bord.')}
+  if(naar!==undefined)spot=naar;else if(spot===null){if(v.board[112]==='.'&&!laid.length)spot=112;else return toast('Tik eerst op een vakje op het bord.')}
   if(b){l=await modal(`<h2>Welke letter?</h2><div class="abc">${[...'abcdefghijklmnopqrstuvwxyz'].map(c=>`<button value="${c}">${c}</button>`).join('')}</div>${btn('','Annuleren','lite')}`,true);if(!l||spot===null||!cur()||laid.some(x=>x.k===k))return}
   laid=[...laid,{i:spot,l,b,k}];
+  if(naar!==undefined){spot=null;return draw()}
   let i=spot;do i=dir===1?(i%15===14?-1:i+1):(i>209?-1:i+15);while(i>=0&&(v.board[i]!=='.'||laid.some(x=>x.i===i)));
   spot=i<0?null:i;draw();
 }
@@ -445,10 +500,10 @@ async function place(k){
 function modal(h,quiet){return new Promise(r=>{const d=$('#dlg');$('#dlgF').innerHTML=h;d.returnValue='';d.onclose=()=>r(d.returnValue);d.showModal();if(quiet)document.activeElement?.blur();d.scrollTop=0})}
 const btn=(v,t,c='')=>`<button class="b wide ${c}" value="${v}" ${v==='ja'?'':'formnovalidate'}>${t}</button>`;
 const RULES={regen:`<h2>Regenwormen</h2><ul><li>Gooi en kies één cijfer. Je legt al die dobbelstenen opzij. Elk cijfer mag je maar één keer kiezen.</li><li>Gooi verder met de rest of stop. Een worm telt voor 5.</li><li>Stoppen mag met minstens 21 punten en minstens één worm.</li><li>Je neemt de tegel met jouw totaal, of de eerste lagere die er ligt.</li><li>Gooi je precies de bovenste tegel van de ander? Dan mag je hem pikken.</li><li>Kun je geen nieuw cijfer kiezen, of kun je op het einde geen tegel nemen? Dan leg je je bovenste tegel terug. De hoogste tegel op tafel gaat uit het spel, tenzij je die net teruglegde.</li><li>Zijn alle tegels weg, dan wint wie de meeste wormen heeft. Bij gelijke stand telt de hoogste tegel.</li></ul>`,
-zee:`<h2>Zeeslag</h2><ul><li>Elk verstopt vijf schepen: 5, 4, 3, 3 en 2 vakjes lang. Ze mogen elkaar raken, maar niet overlappen.</li><li>Je hebt vijf schoten per beurt. Duid de vakjes aan en vuur, allemaal samen of een voor een.</li><li>Een treffer kost geen schot: je beurt is pas voorbij na vijf missers.</li><li>Wie eerst alle schepen van de ander laat zinken, wint.</li></ul>`,
-yahtzee:`<h2>Yahtzee</h2><ul><li>Je gooit tot drie keer per beurt. Tussendoor kies je welke dobbelstenen je houdt.</li><li>Daarna vul je één vak in op je blad. Past er niets, dan zet je ergens een nul.</li><li>Three en four of a kind en Chance tellen al je ogen. Full house is 25, kleine straat (vier op een rij) 30, grote straat (vijf op een rij) 40 en Yahtzee 50.</li><li>Haal je bovenaan samen 63 punten, dan krijg je er 35 bij.</li><li>Heb je al 50 bij Yahtzee? Elke volgende Yahtzee geeft 100 extra. Is het vak van dat cijfer al vol, dan mag je hem ook bij full house of een straat zetten voor de volle punten.</li><li>Na dertien beurten elk wint het hoogste totaal.</li></ul>`,
+zee:`<h2>Zeeslag</h2><ul><li>Elk verstopt vijf schepen: 5, 4, 3, 3 en 2 vakjes lang. Ze mogen elkaar raken, maar niet overlappen.</li><li>Je hebt vijf schoten per beurt. Duid de vakjes aan en vuur, allemaal samen of een voor een.</li><li>Een treffer kost geen schot: je beurt is pas voorbij na vijf missers.</li><li>Staat de radar aan, dan mag je hem één keer per spel gebruiken. Hij toont de schepen in een vak van 3 op 3 en kost één schot.</li><li>Wie eerst alle schepen van de ander laat zinken, wint.</li></ul>`,
+yahtzee:`<h2>Yahtzee</h2><ul><li>Je gooit tot drie keer per beurt. Tussendoor kies je welke dobbelstenen je houdt.</li><li>Daarna vul je één vak in op je blad. Past er niets, dan zet je ergens een nul.</li><li>Three en four of a kind en Chance tellen al je ogen. Full house is 25, kleine straat (vier op een rij) 30, grote straat (vijf op een rij) 40 en Yahtzee 50.</li><li>Haal je bovenaan samen 63 punten, dan krijg je er 35 bij.</li><li>Heb je al 50 bij Yahtzee? Elke volgende Yahtzee geeft 100 extra. Is het vak van dat cijfer al vol, dan mag je hem ook bij full house of een straat zetten voor de volle punten.</li><li>Na dertien beurten elk wint het hoogste totaal. In de korte versie vult elk maar zes vakken, naar keuze.</li></ul>`,
 scrabble:`<h2>Scrabble</h2><ul><li>Leg je letters in één rij of kolom, aansluitend op wat er ligt. Het eerste woord gaat over het midden.</li><li>Alle woorden die ontstaan moeten in de woordenlijst staan. Klopt er een niet, dan mag je gewoon opnieuw proberen.</li><li>Gekleurde vakjes tellen enkel als je er zelf net een letter op legt. Al je zeven letters in één beurt geeft 50 extra.</li><li>Een blanco is elke letter die je wilt, maar telt voor nul. IJ leg je met een I en een J.</li><li>Ruilen kost je beurt en kan zolang er zeven letters in de zak zitten.</li><li>Het spel stopt als iemand alles kwijt is en de zak leeg is, of als jullie allebei twee keer na elkaar niets leggen. Wat je over hebt gaat van je punten af. Wie alles kwijt is, krijgt de punten van de ander erbij.</li></ul><p class="soft">Woordenlijst: <a href="https://www.opentaal.org" target="_blank" rel="noopener">OpenTaal</a>, ingekort. <a href="woorden/LICENSE.txt" target="_blank">Licentie</a></p>`,
-raadsel:`<h2>Woordraadsel</h2><ul><li>Jullie kiezen elk een woord van vijf letters. De ander moet het raden in hoogstens zes pogingen.</li><li>Groen: juiste letter op de juiste plaats. Geel: de letter zit in het woord, maar ergens anders. Grijs: niet in het woord.</li><li>Je hoeft niet op elkaar te wachten, raad wanneer je wilt.</li><li>IJ telt als twee letters.</li><li>Wie de minste pogingen nodig heeft, wint.</li></ul><p class="soft">Woordenlijst: <a href="https://www.opentaal.org" target="_blank" rel="noopener">OpenTaal</a>, ingekort. <a href="woorden/LICENSE.txt" target="_blank">Licentie</a></p>`,
+raadsel:`<h2>Woordraadsel</h2><ul><li>Jullie kiezen elk een woord van vijf, zes of zeven letters, zoals bij de start gekozen. De ander moet het raden in hoogstens zes pogingen.</li><li>Groen: juiste letter op de juiste plaats. Geel: de letter zit in het woord, maar ergens anders. Grijs: niet in het woord.</li><li>Je hoeft niet op elkaar te wachten, raad wanneer je wilt.</li><li>IJ telt als twee letters.</li><li>Wie de minste pogingen nodig heeft, wint.</li></ul><p class="soft">Woordenlijst: <a href="https://www.opentaal.org" target="_blank" rel="noopener">OpenTaal</a>, ingekort. <a href="woorden/LICENSE.txt" target="_blank">Licentie</a></p>`,
 master:`<h2>Mastermind</h2><ul><li>Jullie kiezen elk een code van vier kleuren. De ander moet ze kraken in hoogstens tien pogingen.</li><li>Een vol bolletje: een juiste kleur op de juiste plaats. Een open bolletje: een juiste kleur op de verkeerde plaats. De bolletjes zeggen niet over welke plaats het gaat.</li><li>Je hoeft niet op elkaar te wachten, raad wanneer je wilt.</li><li>Wie de minste pogingen nodig heeft, wint.</li></ul>`};
 
 /* ---------- meldingen ---------- */
@@ -473,10 +528,27 @@ navigator.serviceWorker?.addEventListener('message',refresh);
 
 /* ---------- knoppen ---------- */
 const cur=()=>S?.games.find(g=>g.id===gid());
+const KEUS={zee:{t:'Radar, één keer per spel',k:'radar',o:[[true,'Aan'],[false,'Uit']]},yahtzee:{t:'Beurten',k:'turns',o:[[13,'Lang, 13 elk'],[6,'Kort, 6 elk']]},raadsel:{t:'Letters',k:'len',o:[[5,'5'],[6,'6'],[7,'7']]}};
+function stats(){
+  const F=[...S.finished].sort((a,b)=>a.t-b.t),n=p=>esc(S.names[p]),run=[0,0],top=[0,0];
+  for(const f of F)for(const p of [0,1]){run[p]=f.w===p?run[p]+1:0;top[p]=Math.max(top[p],run[p])}
+  const row=(t,a,b)=>`<div><span>${t}</span><b>${a}</b><b>${b}</b></div>`,R=[],keer=(x,t)=>`${x} ${x===1?t[0]:t[1]}`;
+  // Beste score over een reeks spellen; low: hoe minder hoe beter. Bij gelijke stand blijft het oudste record staan.
+  const rec=(t,L,wat,low)=>{let m=null;for(const f of L)if(f.score)for(const p of [0,1]){const x=low?-f.score[p]:f.score[p];if((!low||f.w===p)&&(!m||x>m.x))m={x,p,t:f.t}}if(m)R.push([t,keer(Math.abs(m.x),wat),m])};
+  const is=(t,q=()=>1)=>F.filter(f=>f.type===t&&q(f)),pt=['punt','punten'],be=['beurt','beurten'];
+  rec('Regenwormen, meeste wormen',is('regen'),['worm','wormen']);
+  let z=null;for(const f of is('zee',f=>f.shots))if(!z||f.shots<z.x)z={x:f.shots,p:f.w,t:f.t};if(z)R.push(['Zeeslag, minste schoten',z.x+' schoten',z]);
+  rec('Yahtzee, hoogste score',is('yahtzee',f=>!f.kort),pt);rec('Korte Yahtzee, hoogste score',is('yahtzee',f=>f.kort),pt);
+  rec('Scrabble, hoogste score',is('scrabble'),pt);let b=null;for(const f of is('scrabble',f=>f.top))if(!b||f.top.pts>b.x)b={x:f.top.pts,p:f.top.p,t:f.t,w:f.top.w};if(b)R.push(['Scrabble, beste beurt',`${b.w.toUpperCase()}, ${keer(b.x,pt)}`,b]);
+  for(const l of [5,6,7])rec(`Woordraadsel met ${l} letters, snelst`,is('raadsel',f=>(f.len||5)===l&&f.w>=0),be,1);rec('Mastermind, snelst',is('master',f=>f.w>=0),be,1);
+  const nu=run[0]?0:run[1]?1:null;
+  return modal(`<h2>Scores en records</h2><div class="stat"><div><span></span><b class="hd p0">${n(0)}</b><b class="hd p1">${n(1)}</b></div>${Object.keys(LABEL).filter(t=>is(t).length).map(t=>row(LABEL[t],is(t,f=>f.w===0).length,is(t,f=>f.w===1).length)).join('')}${row('Samen',F.filter(f=>f.w===0).length,F.filter(f=>f.w===1).length)}${row('Langste winstreeks',top[0],top[1])}</div>${nu!==null&&run[nu]>1?`<p><b>${n(nu)} won de laatste ${run[nu]} spellen na elkaar.</b></p>`:''}${R.length?`<h3>Records</h3><div class="rec">${R.map(([t,x,m])=>`<div><small>${t}</small><b>${esc(x)}</b>, ${n(m.p)}, ${new Date(m.t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}</div>`).join('')}</div>`:''}${btn('','Sluiten','lite')}`,true);
+}
 async function fresh(type){
   const g=gid()&&over?.id===gid()?over:null;
-  const v=await modal(`<h2>${LABEL[type]}</h2><button value="start" hidden></button><label>Inzet voor de verliezer<input id="stk" maxlength="60" autocomplete="off" placeholder="Koken, de afwas… (mag leeg)" value="${esc(g?.stake?.m)}"></label>${btn('start','Start')}${btn('','Annuleren','lite')}`,true);
-  if(!v)return;const j=await act('new',{type,stake:$('#stk').value});if(j)location.hash='#g/'+j.id;
+  const op=g?.opt||{},K=KEUS[type],vorig=S.finished.find(f=>f.type===type);
+  const v=await modal(`<h2>${LABEL[type]}</h2><button value="start" hidden></button>${K?`<fieldset class="seg"><legend>${K.t}</legend><div>${K.o.map(([x,t],i)=>`<label><input type="radio" name="keus" value="${i}" ${(K.o.some(y=>y[0]===op[K.k])?op[K.k]===x:!i)?'checked':''}><span>${t}</span></label>`).join('')}</div></fieldset>`:''}${KR[type]||!(vorig?.w>=0)?'':`<p class="soft">${vorig.w===me?esc(S.names[other()])+' begint':'Jij begint'}, want de vorige keer ${vorig.w===me?'verloor die':'verloor jij'}.</p>`}<label>Inzet voor de verliezer<input id="stk" maxlength="60" autocomplete="off" placeholder="Koken, de afwas… (mag leeg)" value="${esc(g?.stake?.m)}"></label>${btn('start','Start')}${btn('','Annuleren','lite')}`,true);
+  if(!v)return;const j=await act('new',{type,opt:K?{[K.k]:K.o[+document.querySelector('[name=keus]:checked').value][0]}:{},stake:$('#stk').value});if(j)location.hash='#g/'+j.id;
 }
 const now=()=>cur()||(over?.id===gid()?over:null);
 async function react(n){
@@ -494,21 +566,24 @@ async function showLog(){
 }
 const A={
   go:v=>{location.hash='#g/'+v},home:()=>{location.hash=''},new:fresh,again:fresh,
-  me:v=>{me=+v;ls.set('me',me);draw();refresh().then(()=>syncPush().catch(()=>{}))},
+  stats,me:v=>{me=+v;ls.set('me',me);draw();refresh().then(()=>syncPush().catch(()=>{}))},
   roll:async()=>{const g=cur();if(busy||!g)return;rolling=true;const j=await mv(g,{do:'roll'},650);if(j&&j.game.turn!==me)toast('Pech! Geen nieuw cijfer.')},
   keep:v=>mv(cur(),{do:'keep',f:+v}),take:v=>mv(cur(),{do:'take',from:v}),
-  aim:v=>{if(busy)return;const c=+v,n=cur().v.left;if(aim.includes(c))aim=aim.filter(x=>x!==c);else if(aim.length<n)aim=[...aim,c];else return toast(`Je hebt nog ${n} ${n===1?'schot':'schoten'}. Tik een vakje opnieuw aan om het weg te halen.`);draw()},
+  scanon:()=>{scan=-1;draw()},scanoff:()=>{scan=null;draw()},
+  radar:async()=>{const c=scan,j=await mv(cur(),{do:'radar',c});if(!j)return;scan=null;draw();const f=(j.game.v.mine.radar?.found||[]).length;toast(f?`Radar: ${f} ${f===1?'vakje':'vakjes'} met een schip.`:'Radar: niets gevonden.')},
+  aim:v=>{if(busy)return;if(scan!==null){scan=mid(+v);return draw()}const c=+v,n=cur().v.left;if(aim.includes(c))aim=aim.filter(x=>x!==c);else if(aim.length<n)aim=[...aim,c];else return toast(`Je hebt nog ${n} ${n===1?'schot':'schoten'}. Tik een vakje opnieuw aan om het weg te halen.`);draw()},
   fire:async()=>{const cs=aim;if(!cs.length||busy)return;const j=await mv(cur(),{do:'shoot',cs});if(!j)return;aim=[];draw();
     const g=j.game,mine=g.needs.includes(me)&&!g.done,all=mine?g.v.cur:g.log.at(-1).shots,s=all.filter(x=>cs.includes(x.c)),h=s.filter(x=>x.hit).length,d=s.filter(x=>x.sunk);
     toast((d.length?`Gezonken! ${d.length===1?`Een schip van ${d[0].sunk}`:d.length+' schepen'}.`:!h?'Mis.':s.length===1?'Raak!':`${h} van de ${s.length} raak!`)+(mine?` Nog ${g.v.left} ${g.v.left===1?'schot':'schoten'}.`:''))},
   hold:v=>{const i=+v;hold=hold.includes(i)?hold.filter(x=>x!==i):[...hold,i];draw()},
   yroll:async()=>{const g=cur();if(busy||!g)return;rolling=true;await mv(g,{do:'roll',hold},650)},
   score:async k=>{const g=cur();if(!g||busy)return;if(g.v.options[k]===0&&!await modal(`<h2>Nul bij ${CAT[k]}?</h2><p>Je krijgt hier geen punten voor en het vak is dan opgebruikt.</p>${btn('ja','Ja, nul zetten')}${btn('','Terug','lite')}`))return;await mv(g,{do:'score',k})},
-  key:c=>{const g=cur();if(!g||busy||typ.length>=KR[g.type].n)return;typ+=c;draw()},bsp:()=>{if(!busy){typ=typ.slice(0,-1);draw()}},
-  kraak:async()=>{const g=cur();if(!g||busy||typ.length<KR[g.type].n)return;const j=await mv(g,{do:g.v.code?'guess':'set',v:typ,n:g.v.mine.length});if(j){typ='';draw()}},
+  key:c=>{const g=cur();if(!g||busy||typ.length>=lang(g))return;typ+=c;draw()},bsp:()=>{if(!busy){typ=typ.slice(0,-1);draw()}},
+  kraak:async()=>{const g=cur();if(!g||busy||typ.length<lang(g))return;const j=await mv(g,{do:g.v.code?'guess':'set',v:typ,n:g.v.mine.length});if(j){typ='';draw()}},
   spot:v=>{if(busy)return;const i=+v,n=laid.find(x=>x.i===i);if(n){laid=laid.filter(x=>x!==n);spot=i}else if(spot===i)dir=1-dir;else spot=i;draw()},
   rack:k=>{if(busy)return;k=+k;if(swap){swap=swap.includes(k)?swap.filter(x=>x!==k):[...swap,k];draw()}else place(k)},
   undo:()=>{spot=laid[0]?.i??spot;laid=[];draw()},mix:()=>{const n=[...mix];for(let i=n.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[n[i],n[j]]=[n[j],n[i]]}mix=n;draw()},
+  lookup,
   lay:async()=>{const j=await mv(cur(),{do:'lay',t:laid.map(({i,l,b})=>({i,l,b}))});if(j){laid=[];spot=null;draw()}},
   swapgo:()=>{swap=[];draw()},swapno:()=>{swap=null;draw()},swapok:async()=>{const j=await mv(cur(),{do:'swap',l:swap.map(k=>mix[k])});if(j){swap=null;draw()}},
   pass:async()=>{const g=cur();if(await modal(`<h2>Passen?</h2><p>Je beurt gaat dan naar ${esc(S.names[other()])}.</p>${btn('ja','Passen')}${btn('','Terug','lite')}`)&&g)mv(g,{do:'pass'})},
@@ -528,9 +603,9 @@ const A={
     if(r==='out'){await unPush();key=me=S=over=null;ls.set('key',null);ls.set('me',null);draw()}
   },
 };
-addEventListener('click',e=>{const b=e.target.closest?.('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v)});
+addEventListener('click',e=>{if(Date.now()-pulled<80)return;const b=e.target.closest?.('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b.dataset.v)});
 addEventListener('keydown',e=>{const g=cur();if(!g||!KR[g.type]||!g.needs.includes(me)||$('#dlg').open||e.ctrlKey||e.metaKey||e.altKey)return;
-  const k=e.key.toLowerCase();if(k==='enter'&&typ.length===KR[g.type].n){e.preventDefault();A.kraak()}else if(k==='backspace')A.bsp();else if(g.type==='raadsel'?/^[a-z]$/.test(k):/^[1-6]$/.test(k))A.key(g.type==='raadsel'?k:String(k-1))});
+  const k=e.key.toLowerCase();if(k==='enter'&&typ.length===lang(g)){e.preventDefault();A.kraak()}else if(k==='backspace')A.bsp();else if(g.type==='raadsel'?/^[a-z]$/.test(k):/^[1-6]$/.test(k))A.key(g.type==='raadsel'?k:String(k-1))});
 app.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target.dataset.f,er=t=>{$('#e').textContent=t};if(busy)return;busy=true;
   try{
