@@ -5637,6 +5637,7 @@ acute
 acuter
 acuut
 acuutst
+ad
 adagia
 adagio
 adagium
@@ -6107,7 +6108,6 @@ adukiboon
 adult
 adulte
 adulten
-adv
 advenant
 advent
 adventief
@@ -6376,7 +6376,6 @@ aerosol
 aerosolen
 aerostatica
 af
-afa
 afasie
 afasiepatienten
 afat
@@ -14466,7 +14465,6 @@ apin
 apinnen
 apinti
 apis
-apk
 aplanatisch
 aplanatische
 aplomb
@@ -14803,8 +14801,9 @@ approximatie
 approximatief
 approximatieve
 apps
+appt
 appte
-apr
+appten
 apraxie
 april
 aprilgek
@@ -16533,6 +16532,7 @@ asyndeta
 asyndeton
 asystolie
 asystolieen
+at
 ata
 atactisch
 atactische
@@ -16544,7 +16544,6 @@ atavismen
 atavistisch
 atavistische
 ataxie
-atb
 atechnisch
 atechnische
 atelier
@@ -16841,7 +16840,6 @@ attributief
 attributies
 attributieve
 attribuut
-atv
 atypisch
 atypische
 au
@@ -16977,7 +16975,6 @@ auditverklaring
 auditverslag
 auditverslagen
 aufklarung
-aug
 augiasstal
 augiasstallen
 augurenlach
@@ -17968,7 +17965,6 @@ ayurveda
 azalea
 azaleaatje
 azaleaatjes
-azc
 azen
 azende
 azertyklavier

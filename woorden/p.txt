@@ -3254,7 +3254,6 @@ pax
 pay
 payroll
 payrollbasis
-pda
 peacekeeping
 peau
 peauter
@@ -14273,6 +14272,8 @@ psilocybine
 psittacose
 psittacosis
 psoriasis
+psst
+pst
 psych
 psyche
 psychedelica

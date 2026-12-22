@@ -3291,7 +3291,6 @@ hazewind
 hazewinden
 hazewindhond
 hazewindhonden
-hbo
 he
 headbang
 headbangde
@@ -6803,7 +6802,6 @@ hittezoekende
 hitwezen
 hitzanger
 hitzender
-hiv
 hivbesmettingen
 hivinfectie
 hivinfecties
@@ -6814,6 +6812,7 @@ hivpositieve
 hivtest
 hivtests
 hivvirus
+hm
 ho
 hoax
 hoaxen
@@ -10575,7 +10574,6 @@ hozebek
 hozen
 hozend
 hozende
-hso
 https
 hu
 hub

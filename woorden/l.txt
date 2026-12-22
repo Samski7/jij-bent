@@ -2443,7 +2443,6 @@ lazuurkleuren
 lazuursteen
 lazuurstenen
 lbgo
-lbo
 leader
 leaders
 leadgitarist
@@ -7835,7 +7834,6 @@ linze
 linzen
 linzenmoes
 linzensoep
-lio
 lion
 lip
 lipbeweging
@@ -9850,8 +9848,6 @@ lozingssituatie
 lozingstoestel
 lozingsverbod
 lozingswater
-lso
-lto
 lub
 lubben
 lubber

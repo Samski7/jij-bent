@@ -233,7 +233,6 @@ cafeterrassen
 cahier
 cahiers
 cahiertje
-cai
 caipirinha
 caissiere
 caissieres
@@ -2746,7 +2745,6 @@ ciclosporine
 cider
 ciderazijn
 cier
-cif
 cigarillo
 cijfer
 cijferaar
@@ -3339,7 +3337,6 @@ clericus
 clerus
 clever
 clevere
-cli
 cliche
 clichebeeld
 clichebeelden
@@ -7861,6 +7858,8 @@ croonende
 crooner
 crooners
 croont
+croque
+croques
 croquet
 croquetbal
 croquetballen

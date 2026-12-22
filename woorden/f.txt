@@ -1014,7 +1014,6 @@ fazantenveren
 fazen
 feature
 features
-feb
 febr
 februari
 februaridag
@@ -6102,7 +6101,6 @@ frutselt
 frutseltje
 ftaalzuur
 ftalaten
-fte
 ftisis
 fuchsia
 fuchsiaroze

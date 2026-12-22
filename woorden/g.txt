@@ -1609,6 +1609,7 @@ geapporteerd
 geapporteerde
 geapprecieerd
 geappreteerd
+geappt
 geaquarelleerd
 gearabiseerd
 gearabiseerde
@@ -2084,6 +2085,7 @@ geblauwde
 geblazen
 gebleekt
 gebleekte
+gebleit
 gebleken
 geblekt
 geblekte
@@ -20067,6 +20069,7 @@ grovigheden
 grovigheid
 growshop
 growshops
+grr
 gruis
 gruisbak
 gruisde
@@ -20153,6 +20156,8 @@ gruyerekaasje
 gruyerekazen
 gruyeres
 gruzelementen
+gsm
+gsms
 guacamole
 guanine
 guano

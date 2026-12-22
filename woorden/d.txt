@@ -1935,7 +1935,6 @@ debuutseizoen
 debuutsingle
 debuutthriller
 debuutwedstrijd
-dec
 decaan
 decaanfunctie
 decade
@@ -11218,7 +11217,6 @@ dozijn
 dozijnen
 dozijntje
 dozijntjes
-dpi
 dra
 draad
 draadaanvoer

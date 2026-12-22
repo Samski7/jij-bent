@@ -1720,7 +1720,6 @@ vazalliteit
 vazalstaat
 vazalstaten
 vazen
-vbo
 vecht
 vechtachtige
 vechtarend
@@ -14241,7 +14240,6 @@ vochtwegers
 vochtwerend
 vochtwerende
 vochtwering
-vod
 vodde
 vodden
 voddenbaal
@@ -15196,7 +15194,6 @@ voiptelefoon
 voiture
 voitures
 voituurtje
-voj
 vol
 volant
 volants
@@ -19711,7 +19708,6 @@ vruchtzakje
 vruchtzakjes
 vruchtzakken
 vruchtzetting
-vso
 vucht
 vues
 vuig
@@ -20186,5 +20182,3 @@ vuurzwam
 vuurzwammetje
 vuutje
 vuvuzela
-vve
-vwo

@@ -7238,6 +7238,7 @@ irriteert
 irriteren
 irriterend
 irriterende
+is
 ischemie
 ischias
 ischiaszenuw
@@ -7440,9 +7441,7 @@ iteratiestappen
 iteratieve
 iteratieven
 itereren
-ito
 iva
-ivf
 ivoor
 ivoordraaier
 ivoordraaiers
