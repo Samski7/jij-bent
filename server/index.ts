@@ -80,7 +80,7 @@ function fleetOk(ships) {
 }
 const sunk = (g, p) => (g.s.ships[p] ?? []).filter(c => c.every(x => g.s.shots[other(p)].includes(x)));
 const zee = {
-  start(g) { g.s = { ships: [null, null], shots: [[], []], cur: [], left: g.opt.mode === 'salvo' ? SALVO : 1 }; },
+  start(g) { g.s = { ships: [null, null], shots: [[], []], cur: [], left: SALVO }; },
   needs: g => g.s.ships.includes(null) ? [0, 1].filter(p => !g.s.ships[p]) : [g.turn],
   view(g, p) {
     const s = g.s, o = other(p), hits = q => s.shots[q].filter(c => s.ships[other(q)].some(x => x.includes(c)));
@@ -94,13 +94,19 @@ const zee = {
       if (s.ships[p] || !fleetOk(m.ships)) no();
       s.ships[p] = m.ships;
     } else if (m.do === 'shoot') {
-      if (s.ships.includes(null) || !Number.isInteger(m.c) || m.c < 0 || m.c > 99 || s.shots[p].includes(m.c)) no();
-      s.shots[p].push(m.c);
-      const ship = s.ships[o].find(c => c.includes(m.c)), dead = !!ship && sunk(g, o).includes(ship);
-      s.cur.push({ c: m.c, hit: !!ship, sunk: dead ? ship.length : 0 });
-      const won = sunk(g, o).length === FLEET.length;
-      if (won || (g.opt.mode === 'salvo' ? !--s.left : !ship)) {
-        g.log.push({ p, shots: s.cur }); s.cur = []; s.left = g.opt.mode === 'salvo' ? SALVO : 1; g.turn = o;
+      // Eén of meer vakjes tegelijk. Enkel een misser kost een schot.
+      const cs = Array.isArray(m.cs) ? m.cs : [m.c];
+      if (s.ships.includes(null) || !cs.length || cs.length > s.left || new Set(cs).size < cs.length || cs.some(c => !Number.isInteger(c) || c < 0 || c > 99 || s.shots[p].includes(c))) no();
+      let won = false;
+      for (const c of cs) {
+        s.shots[p].push(c);
+        const ship = s.ships[o].find(x => x.includes(c)), dead = !!ship && sunk(g, o).includes(ship);
+        s.cur.push({ c, hit: !!ship, sunk: dead ? ship.length : 0 });
+        if (!ship) s.left--;
+        if (won = sunk(g, o).length === FLEET.length) break;
+      }
+      if (won || !s.left) {
+        g.log.push({ p, shots: s.cur }); s.cur = []; s.left = SALVO; g.turn = o;
         if (won) finish(g, p, [sunk(g, 1).length, sunk(g, 0).length]);
       }
     } else no();
@@ -118,11 +124,13 @@ const line = (m, n) => [...String(m ?? '').replace(/\s+/g, ' ').trim()].slice(0,
 export const EMOJI = ['😂', '😱', '😡', '👏', '❤️', '🍀'];
 export function create(type, opt, by, stake) {
   if (!Object.hasOwn(GAMES, type)) no();
-  const g = { type, opt: type === 'zee' ? { mode: opt?.mode === 'klassiek' ? 'klassiek' : 'salvo' } : {}, turn: rnd(2), by, rev: 1, stake: line(stake, 60) ? { m: line(stake, 60), by, ok: null } : null, done: false, log: [], created: Date.now(), at: Date.now() };
+  const g = { type, opt: type === 'zee' ? { mode: 'salvo' } : {}, turn: rnd(2), by, rev: 1, stake: line(stake, 60) ? { m: line(stake, 60), by, ok: null } : null, done: false, log: [], created: Date.now(), at: Date.now() };
   GAMES[type].start(g); return g;
 }
 // Elke beurt krijgt een vast nummer (voor reacties); rev telt enkel zetten, zodat een reactie de zet van de ander nooit blokkeert.
-const norm = d => { const g = d.body; g.rev ??= d.ver; g.log.forEach((l, i) => { l.n ??= i; }); return d; };
+const norm = d => { const g = d.body; g.rev ??= d.ver; g.log.forEach((l, i) => { l.n ??= i; });
+  if (g.opt?.mode === 'klassiek') { g.opt.mode = 'salvo'; g.s.left = SALVO; } // oude spelvorm met één schot
+  return d; };
 export const needs = g => g.done ? [] : GAMES[g.type].needs(g);
 export function move(g, p, m) {
   if (g.done) no();

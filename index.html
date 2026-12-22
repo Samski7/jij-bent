@@ -104,7 +104,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ls={get(k){try{return localStorage.getItem('jijbent-'+k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem('jijbent-'+k):localStorage.setItem('jijbent-'+k,v)}catch{}}};
 const LABEL={regen:'Regenwormen',zee:'Zeeslag'},FLEET=[5,4,3,3,2];
-let key=ls.get('key'),me=ls.get('me')===null?null:+ls.get('me'),S=null,over=null,busy=false,rolling=false,offline=false,aim=null,draft=null,drag=null,pushOn=false,last='';
+let key=ls.get('key'),me=ls.get('me')===null?null:+ls.get('me'),S=null,over=null,busy=false,rolling=false,offline=false,aim=[],draft=null,drag=null,pushOn=false,last='';
 const other=()=>1-me;
 
 /* ---------- server ---------- */
@@ -137,7 +137,7 @@ const mv=(g,m,min)=>act('move',{id:g.id,ver:g.ver,m},min);
 let tt;function toast(t){$('#toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',3500)}
 (function tick(){setTimeout(async()=>{if(!document.hidden)await refresh();tick()},gid()?4000:12000)})();
 addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});addEventListener('online',refresh);
-addEventListener('hashchange',()=>{aim=null;draft=null;draw();scrollTo(0,0);refresh()});
+addEventListener('hashchange',()=>{aim=[];draft=null;draw();scrollTo(0,0);refresh()});
 function gid(){return location.hash.match(/^#g\/([a-f0-9]{8})$/)?.[1]}
 
 /* ---------- tekeningen ---------- */
@@ -256,8 +256,8 @@ const coord=c=>'ABCDEFGHIJ'[Math.floor(c/10)]+(c%10+1);
 function board(side,{ships=[],fresh=[],fire=false,rest=null,small=false}){
   const hit=new Set(side.hits),shot=new Set(side.shots),sk=new Set(side.sunk.flat()),sh=new Set(ships.flat()),fr=new Set(fresh),re=new Set((rest||[]).flat()),en=ends([...ships,...(rest||[]),...side.sunk]);
   return`<div class="sea ${small?'small':''}">${Array.from({length:100},(_,c)=>{
-    const s=sk.has(c)?'hit sunk':hit.has(c)?'hit':shot.has(c)?'miss':sh.has(c)?'ship':re.has(c)?'rest':'',k=s+(s&&s!=='miss'?en[c]||'':'')+(fr.has(c)?' fresh':'')+(aim===c&&fire?' aim':'');
-    return fire&&!shot.has(c)?`<button class="${k}" data-a="aim" data-v="${c}" aria-label="${coord(c)}"></button>`:`<i class="${k}" ${s?`role="img" aria-label="${coord(c)} ${sk.has(c)?'gezonken':hit.has(c)?'raak':shot.has(c)?'mis':'schip'}"`:''}></i>`}).join('')}</div>`;
+    const s=sk.has(c)?'hit sunk':hit.has(c)?'hit':shot.has(c)?'miss':sh.has(c)?'ship':re.has(c)?'rest':'',k=s+(s&&s!=='miss'?en[c]||'':'')+(fr.has(c)?' fresh':'')+(fire&&aim.includes(c)?' aim':'');
+    return fire&&!shot.has(c)?`<button class="${k}" data-a="aim" data-v="${c}" aria-label="${coord(c)}" aria-pressed="${aim.includes(c)}"></button>`:`<i class="${k}" ${s?`role="img" aria-label="${coord(c)} ${sk.has(c)?'gezonken':hit.has(c)?'raak':shot.has(c)?'mis':'schip'}"`:''}></i>`}).join('')}</div>`;
 }
 const fleet=side=>{const s=side.sunk.map(x=>x.length);return`<div class="fleet">${FLEET.map(n=>{const i=s.indexOf(n),x=i>=0;if(x)s.splice(i,1);return`<span class="${x?'x':''}" role="img" aria-label="schip van ${n}${x?', gezonken':''}">${'<i></i>'.repeat(n)}</span>`}).join('')}</div>`};
 function shotText(l){
@@ -271,10 +271,11 @@ function zee(g,my){
     return`<section class="card"><p><b>Zet je schepen klaar.</b> Sleep om te verplaatsen, tik om te draaien.</p>${putBoard()}
 <div class="row"><button class="b lite" data-a="shuffle" ${busy?'disabled':''}>Door elkaar</button><button class="b grow" data-a="place" ${busy?'disabled':''}>Klaar</button></div></section>`;
   }
-  const lm=g.log.findLast(l=>l.p===me),lo=g.log.findLast(l=>l.p!==me),max=g.opt.mode==='salvo'?5:1;
-  const attack=`<section class="card"><div class="row"><h3 class="grow">Zee van ${o}</h3>${my&&max>1?`<div class="ammo" role="img" aria-label="nog ${v.left} schoten">${Array.from({length:max},(_,i)=>`<i class="${i<v.left?'':'u'}"></i>`).join('')}</div>`:''}</div>
+  const lm=g.log.findLast(l=>l.p===me),lo=g.log.findLast(l=>l.p!==me);
+  if(my)aim=aim.filter(c=>!v.mine.shots.includes(c)).slice(0,v.left);
+  const attack=`<section class="card"><div class="row"><h3 class="grow">Zee van ${o}</h3>${my?`<div class="ammo" role="img" aria-label="nog ${v.left} schoten">${Array.from({length:5},(_,i)=>`<i class="${i<v.left?'':'u'}"></i>`).join('')}</div>`:''}</div>
 ${board(v.mine,{fire:my,fresh:(my?v.cur:lm?.shots||[]).map(s=>s.c),rest:v.fleet})}${fleet(v.mine)}
-${my?`<button class="b wide" data-a="fire" ${aim===null||busy?'disabled':''}>${busy?'Vuur…':aim===null?'Kies een vakje':'Vuur op '+coord(aim)}</button>`:''}</section>`;
+${my?`<p class="soft">Een treffer kost geen schot.</p><button class="b wide" data-a="fire" ${!aim.length||busy?'disabled':''}>${busy?'Vuur…':aim.length?'Vuur op '+aim.map(coord).join(', '):v.left===1?'Duid 1 vakje aan':`Duid ${v.left} vakjes aan`}</button>`:''}</section>`;
   const own=`<section class="card"><h3>Jouw zee</h3>${lo&&lo!==g.log.at(-1)?`<p class="soft">${shotText(lo)}</p>`:''}${board(v.theirs,{ships:v.ships||[],fresh:(my||g.done?lo?.shots||[]:v.cur).map(s=>s.c),small:true})}${fleet(v.theirs)}</section>`;
   if(!g.done&&!v.placed[other()])return`<p>${o} zet de schepen nog klaar.</p>`+own;
   return g.done||my?lastCard(g)+attack+own:attack+lastCard(g)+own;
@@ -308,7 +309,7 @@ addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
 function modal(h,quiet){return new Promise(r=>{const d=$('#dlg');$('#dlgF').innerHTML=h;d.returnValue='';d.onclose=()=>r(d.returnValue);d.showModal();if(quiet)document.activeElement?.blur();d.scrollTop=0})}
 const btn=(v,t,c='')=>`<button class="b wide ${c}" value="${v}" ${v==='ja'?'':'formnovalidate'}>${t}</button>`;
 const RULES={regen:`<h2>Regenwormen</h2><ul><li>Gooi en kies één cijfer. Je legt al die dobbelstenen opzij. Elk cijfer mag je maar één keer kiezen.</li><li>Gooi verder met de rest of stop. Een worm telt voor 5.</li><li>Stoppen mag met minstens 21 punten en minstens één worm.</li><li>Je neemt de tegel met jouw totaal, of de eerste lagere die er ligt.</li><li>Gooi je precies de bovenste tegel van de ander? Dan mag je hem pikken.</li><li>Kun je geen nieuw cijfer kiezen, of kun je op het einde geen tegel nemen? Dan leg je je bovenste tegel terug. De hoogste tegel op tafel gaat uit het spel, tenzij je die net teruglegde.</li><li>Zijn alle tegels weg, dan wint wie de meeste wormen heeft. Bij gelijke stand telt de hoogste tegel.</li></ul>`,
-zee:`<h2>Zeeslag</h2><ul><li>Elk verstopt vijf schepen: 5, 4, 3, 3 en 2 vakjes lang. Ze mogen elkaar raken, maar niet overlappen.</li><li>Salvo: je schiet vijf keer per beurt.</li><li>Klassiek: je schiet één keer, en bij raak nog eens.</li><li>Wie eerst alle schepen van de ander laat zinken, wint.</li></ul>`};
+zee:`<h2>Zeeslag</h2><ul><li>Elk verstopt vijf schepen: 5, 4, 3, 3 en 2 vakjes lang. Ze mogen elkaar raken, maar niet overlappen.</li><li>Je hebt vijf schoten per beurt. Duid de vakjes aan en vuur, allemaal samen of een voor een.</li><li>Een treffer kost geen schot: je beurt is pas voorbij na vijf missers.</li><li>Wie eerst alle schepen van de ander laat zinken, wint.</li></ul>`};
 
 /* ---------- meldingen ---------- */
 const canPush='serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window,ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),standalone=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
@@ -334,8 +335,8 @@ navigator.serviceWorker?.addEventListener('message',refresh);
 const cur=()=>S?.games.find(g=>g.id===gid());
 async function fresh(type){
   const g=gid()&&over?.id===gid()?over:null;
-  const mode=await modal(`<h2>${LABEL[type]}</h2><button value="${type==='zee'?'salvo':'start'}" hidden></button><label>Inzet voor de verliezer<input id="stk" maxlength="60" autocomplete="off" placeholder="Koken, de afwas… (mag leeg)" value="${esc(g?.stake?.m)}"></label>${type==='zee'?`${btn('salvo','Salvo')}<p class="soft">Vijf schoten per beurt. Gaat vlot vooruit.</p>${btn('klassiek','Klassiek')}<p class="soft">Eén schot per beurt, en bij raak nog eens. Kan weken duren.</p>`:btn('start','Start')}${btn('','Annuleren','lite')}`,true);
-  if(!mode)return;const j=await act('new',{type,opt:{mode},stake:$('#stk').value});if(j)location.hash='#g/'+j.id;
+  const v=await modal(`<h2>${LABEL[type]}</h2><button value="start" hidden></button><label>Inzet voor de verliezer<input id="stk" maxlength="60" autocomplete="off" placeholder="Koken, de afwas… (mag leeg)" value="${esc(g?.stake?.m)}"></label>${btn('start','Start')}${btn('','Annuleren','lite')}`,true);
+  if(!v)return;const j=await act('new',{type,stake:$('#stk').value});if(j)location.hash='#g/'+j.id;
 }
 const now=()=>cur()||(over?.id===gid()?over:null);
 async function react(n){
@@ -356,9 +357,10 @@ const A={
   me:v=>{me=+v;ls.set('me',me);draw();refresh().then(()=>syncPush().catch(()=>{}))},
   roll:async()=>{const g=cur();if(busy||!g)return;rolling=true;const j=await mv(g,{do:'roll'},650);if(j&&j.game.turn!==me)toast('Pech! Geen nieuw cijfer.')},
   keep:v=>mv(cur(),{do:'keep',f:+v}),take:v=>mv(cur(),{do:'take',from:v}),
-  aim:v=>{if(!busy){aim=+v;draw()}},
-  fire:async()=>{const c=aim;if(c===null||busy)return;const j=await mv(cur(),{do:'shoot',c});if(!j)return;aim=null;draw();
-    const s=j.game.v.cur.at(-1)||j.game.log.at(-1).shots.at(-1);toast(s.sunk?`Gezonken! Een schip van ${s.sunk}.`:s.hit?'Raak!':'Mis.')},
+  aim:v=>{if(busy)return;const c=+v,n=cur().v.left;if(aim.includes(c))aim=aim.filter(x=>x!==c);else if(aim.length<n)aim=[...aim,c];else return toast(`Je hebt nog ${n} ${n===1?'schot':'schoten'}. Tik een vakje opnieuw aan om het weg te halen.`);draw()},
+  fire:async()=>{const cs=aim;if(!cs.length||busy)return;const j=await mv(cur(),{do:'shoot',cs});if(!j)return;aim=[];draw();
+    const g=j.game,mine=g.needs.includes(me)&&!g.done,all=mine?g.v.cur:g.log.at(-1).shots,s=all.filter(x=>cs.includes(x.c)),h=s.filter(x=>x.hit).length,d=s.filter(x=>x.sunk);
+    toast((d.length?`Gezonken! ${d.length===1?`Een schip van ${d[0].sunk}`:d.length+' schepen'}.`:!h?'Mis.':s.length===1?'Raak!':`${h} van de ${s.length} raak!`)+(mine?` Nog ${g.v.left} ${g.v.left===1?'schot':'schoten'}.`:''))},
   shuffle:()=>{draft=randomFleet();draw()},
   place:async()=>{const j=await mv(cur(),{do:'place',ships:draft.map(cells)});if(j){draft=null;draw()}},
   react:v=>react(+v),log:showLog,stake:v=>act('stake',{id:gid(),ok:v==='ja'}),

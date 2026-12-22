@@ -35,8 +35,8 @@ console.log('regenwormen ok,', (turns / 1500).toFixed(1), 'beurten per spel,', M
 // Zeeslag
 const fleet = () => { for (;;) { const seen = new Set(), r = FLEET.map(n => { const d = pick([1, 10]), a = Math.floor(Math.random() * (d === 1 ? 11 - n : 10)), b = Math.floor(Math.random() * (d === 1 ? 10 : 11 - n)); return Array.from({ length: n }, (_, i) => b * 10 + a + i * d); }); if (r.flat().every(x => !seen.has(x) && seen.add(x))) return r; } };
 const wrap = fleet(); wrap[4] = [9, 10]; assert.throws(() => move(create('zee', {}, 0), 0, { do: 'place', ships: wrap }), 'schip over de rand');
-for (const mode of ['salvo', 'klassiek']) for (let i = 0; i < 300; i++) {
-  g = create('zee', { mode }, 0); const F = [fleet(), fleet()];
+for (let i = 0; i < 600; i++) {
+  g = create('zee', { mode: 'klassiek' }, 0); assert.equal(g.opt.mode, 'salvo'); const F = [fleet(), fleet()];
   move(g, 0, { do: 'place', ships: F[0] }); assert.deepEqual(needs(g), [1]); assert.equal(JSON.stringify(view(g, 1)).includes(JSON.stringify(F[0][0])), false);
   move(g, 1, { do: 'place', ships: F[1] });
   const todo = [0, 1].map(() => Array.from({ length: 100 }, (_, i) => i).sort(() => Math.random() - .5));
@@ -45,7 +45,12 @@ for (const mode of ['salvo', 'klassiek']) for (let i = 0; i < 300; i++) {
     assert.deepEqual(Object.keys(v).sort(), ['cur', 'fleet', 'left', 'mine', 'placed', 'ships', 'theirs']);
     assert.equal(v.fleet, null); assert.deepEqual(v.ships, F[p]);
     assert.ok([...v.mine.hits, ...v.mine.sunk.flat()].every(c => v.mine.shots.includes(c)), 'schip lekt');
-    move(g, p, { do: 'shoot', c: todo[p].pop() });
+    const n = i % 2 ? 1 : 1 + Math.floor(Math.random() * v.left), cs = todo[p].splice(-n), raak = cs.filter(c => F[1 - p].flat().includes(c)).length;
+    if (n === v.left) assert.throws(() => move(g, p, { do: 'shoot', cs: [...cs, todo[p][0] ?? 0] }), 'te veel schoten');
+    if (n > 1) assert.throws(() => move(g, p, { do: 'shoot', cs: [cs[0], cs[0]] }), 'dubbel vakje');
+    move(g, p, i % 2 ? { do: 'shoot', c: cs[0] } : { do: 'shoot', cs });
+    if (!g.done) { const over = v.left - (cs.length - raak); assert.equal(g.turn, over ? p : 1 - p); assert.equal(view(g, g.turn).v.left, over || 5); }
+    if (!g.done && g.turn !== p) assert.equal(g.log.at(-1).shots.filter(x => !x.hit).length, 5, 'vijf missers per beurt');
   }
   assert.ok(view(g, 0).v.fleet);
 }
@@ -80,7 +85,7 @@ assert.deepEqual(G().stake, { m: 'de afwas <b>', by: 0, ok: null });
 assert.equal((await call('stake', { id, ok: true })).error, 'rule', 'eigen inzet kun je niet zelf goedkeuren');
 s = await call('stake', { id, ok: true, p: 1 }); assert.equal(G().stake.ok, true); assert.equal((await call('stake', { id, ok: false, p: 1 })).error, 'rule');
 const v0 = G().ver; await call('move', { id, ver: v0, m: { do: 'place', ships: fleet() } }); s = await call('move', { id, ver: v0 + 1, p: 1, m: { do: 'place', ships: fleet() } });
-let who = G().turn; for (let c = 0; c < 5; c++) s = await call('move', { id, ver: G().ver, p: who, m: { do: 'shoot', c } });
+let who = G().turn; for (let c = 0; !G().log.length; c++) s = await call('move', { id, ver: G().ver, p: who, m: { do: 'shoot', c } });
 assert.equal(G().log.length, 1); assert.equal(G().log[0].n, 0); assert.ok(G().log[0].t);
 const ver = G().ver, lang = '😂'.repeat(200);
 s = await call('react', { id, n: 0, e: '😂', m: lang }); assert.deepEqual(G().log[0].r[0], { e: '😂', m: '😂'.repeat(80) }); assert.equal(G().ver, ver);
@@ -108,4 +113,6 @@ assert.equal(D().rev, rv); const ok = dubbel.find(x => x.ok).game.remind; assert
 D().nudge -= 36e5; assert.ok((await nudge()).ok, 'na een uur mag het opnieuw');
 s = await call('move', { id, ver: rv, p: 1 - w, m: { do: 'quit' } }); assert.equal(s.game.remind, null); assert.equal((await nudge()).error, 'stale');
 globalThis.fetch = echt; console.log('herinnering ok');
+// Lopend spel in de oude vorm met één schot gaat verder met vijf schoten
+s = await call('new', { type: 'zee' }); id = s.id; Object.assign(D().opt, { mode: 'klassiek' }); D().s.left = 1; s = await call('state'); assert.equal(G().v.left, 5); assert.equal(G().opt.mode, 'salvo');
 console.log('verzoeken ok');
