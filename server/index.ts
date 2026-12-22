@@ -81,6 +81,7 @@ function fleetOk(ships) {
 const sunk = (g, p) => (g.s.ships[p] ?? []).filter(c => c.every(x => g.s.shots[other(p)].includes(x)));
 const zee = {
   start(g) { g.s = { ships: [null, null], shots: [[], []], cur: [], left: SALVO }; },
+  free: (g, p, m) => m?.do === 'place',
   needs: g => g.s.ships.includes(null) ? [0, 1].filter(p => !g.s.ships[p]) : [g.turn],
   view(g, p) {
     const s = g.s, o = other(p), hits = q => s.shots[q].filter(c => s.ships[other(q)].some(x => x.includes(c)));
@@ -118,7 +119,141 @@ const zee = {
   },
 };
 
-const GAMES = { regen, zee }, LABEL = { regen: 'Regenwormen', zee: 'Zeeslag' };
+/* ---------- yahtzee ---------- */
+export const CATS = ['1', '2', '3', '4', '5', '6', '3k', '4k', 'fh', 'ks', 'gs', 'y', 'c'];
+const plus = a => a.reduce((x, y) => x + y, 0);
+export function points(d, k, sheet = {}) {
+  const n = [1, 2, 3, 4, 5, 6].map(f => d.filter(x => x === f).length), top = Math.max(...n), run = n.map(x => x ? 1 : 0).join('');
+  // Joker: een tweede Yahtzee, als het vak van dat cijfer al vol is.
+  const joker = top === 5 && sheet.y !== undefined && sheet[d[0]] !== undefined;
+  if (k >= '1' && k <= '6' && k.length === 1) return n[k - 1] * k;
+  if (k === '3k') return top >= 3 ? plus(d) : 0;
+  if (k === '4k') return top >= 4 ? plus(d) : 0;
+  if (k === 'fh') return joker || (n.includes(3) && n.includes(2)) ? 25 : 0;
+  if (k === 'ks') return joker || run.includes('1111') ? 30 : 0;
+  if (k === 'gs') return joker || run.includes('11111') ? 40 : 0;
+  if (k === 'y') return top === 5 ? 50 : 0;
+  return plus(d);
+}
+const tally = (sheet, extra) => { const top = plus([1, 2, 3, 4, 5, 6].map(f => sheet[f] ?? 0)); return { top, bonus: top >= 63 ? 35 : 0, extra, total: plus(Object.values(sheet)) + (top >= 63 ? 35 : 0) + extra }; };
+const yahtzee = {
+  start: g => { g.s = { sheets: [{}, {}], extra: [0, 0], dice: null, left: 3 }; },
+  needs: g => [g.turn],
+  view: g => ({ ...g.s, sum: [0, 1].map(p => tally(g.s.sheets[p], g.s.extra[p])),
+    options: g.s.dice && Object.fromEntries(CATS.filter(k => g.s.sheets[g.turn][k] === undefined).map(k => [k, points(g.s.dice, k, g.s.sheets[g.turn])])) }),
+  move(g, p, m) {
+    const s = g.s, sh = s.sheets[p];
+    if (m.do === 'roll') {
+      const hold = s.dice ? m.hold ?? [] : [];
+      if (!s.left || !Array.isArray(hold) || hold.length > 4 || hold.some(i => !Number.isInteger(i) || i < 0 || i > 4)) no();
+      s.dice = Array.from({ length: 5 }, (_, i) => hold.includes(i) ? s.dice[i] : rnd(6) + 1); s.left--;
+    } else if (m.do === 'score') {
+      if (!s.dice || !CATS.includes(m.k) || sh[m.k] !== undefined) no();
+      const pts = points(s.dice, m.k, sh), extra = sh.y === 50 && s.dice.every(d => d === s.dice[0]) ? 100 : 0;
+      sh[m.k] = pts; s.extra[p] += extra;
+      g.log.push({ p, k: m.k, pts, dice: s.dice, extra }); s.dice = null; s.left = 3; g.turn = other(p);
+      if (s.sheets.every(x => Object.keys(x).length === CATS.length)) { const t = [0, 1].map(q => tally(s.sheets[q], s.extra[q]).total); finish(g, best(t), t); }
+    } else no();
+  },
+  text: (g, p, n) => { const l = g.log.at(-1); return l ? `${n} scoorde ${l.pts + l.extra} punten.` : ''; },
+};
+const best = t => t[0] === t[1] ? -1 : t[0] > t[1] ? 0 : 1;
+
+/* ---------- woorden: per beginletter één bestand, enkel geladen als het nodig is ---------- */
+function known(dict, words) {
+  const need = [...new Set(words.map(w => w[0]))].filter(l => dict?.[l] === undefined);
+  if (need.length) throw { need };
+  const bad = words.find(w => !dict[w[0]].includes('\n' + w + '\n'));
+  if (bad) throw { error: 'word', word: bad };
+}
+
+/* ---------- woordraadsel en mastermind: elk een geheim, en elk kraakt op eigen tempo dat van de ander ---------- */
+export function letters(code, g) {
+  const r = [...g].map((c, i) => c === code[i] ? 'g' : 'x'), rest = [...code].filter((c, i) => r[i] !== 'g');
+  [...g].forEach((c, i) => { const j = r[i] === 'g' ? -1 : rest.indexOf(c); if (j >= 0) { r[i] = 'y'; rest.splice(j, 1); } });
+  return r.join('');
+}
+export const pins = (code, g) => { const r = letters(code, g); return 'g'.repeat(r.split('g').length - 1) + 'y'.repeat(r.split('y').length - 1); };
+const kraak = ({ max, len, form, judge, what }) => {
+  const solved = (g, p) => g.s.tries[p].at(-1)?.r === 'g'.repeat(len), ready = (g, p) => solved(g, p) || g.s.tries[p].length === max;
+  return {
+    start: g => { g.s = { code: [null, null], tries: [[], []] }; },
+    // Jullie spelen los van elkaar, dus een zet van de ander mag de jouwe niet weigeren. n houdt een dubbeltik tegen.
+    free: (g, p, m) => m?.do === 'set' || m?.n === g.s.tries[p].length,
+    needs: g => g.s.code.includes(null) ? [0, 1].filter(p => !g.s.code[p]) : [0, 1].filter(p => !ready(g, p)),
+    view: (g, p) => ({ set: g.s.code.map(Boolean), code: g.s.code[p], mine: g.s.tries[p], theirs: g.s.tries[other(p)], solved: [0, 1].map(q => solved(g, q)), max, answer: g.done || ready(g, p) ? g.s.code[other(p)] : null }),
+    move(g, p, m, dict) {
+      const s = g.s, o = other(p);
+      if (typeof m.v !== 'string' || !form.test(m.v)) no();
+      if (len === 5) known(dict, [m.v]);
+      if (m.do === 'set') { if (s.code[p]) no(); s.code[p] = m.v; return; }
+      if (m.do !== 'guess' || s.code.includes(null)) no();
+      s.tries[p].push({ g: m.v, r: judge(s.code[o], m.v) });
+      if (!ready(g, p)) return;
+      g.log.push({ p, tries: s.tries[p].length, ok: solved(g, p), code: s.code[o] });
+      if (ready(g, o)) { const t = [0, 1].map(q => solved(g, q) ? s.tries[q].length : max + 1); finish(g, best(t.map(x => -x)), t); }
+    },
+    text: (g, p, n) => { const l = g.log.at(-1); return !l ? `${n} koos een ${what}. Je kunt beginnen raden.` : l.ok ? `${n} raadde je ${what} in ${l.tries} ${l.tries === 1 ? 'beurt' : 'beurten'}.` : `${n} kon je ${what} niet raden.`; },
+  };
+};
+const raadsel = kraak({ max: 6, len: 5, form: /^[a-z]{5}$/, judge: letters, what: 'woord' });
+const master = kraak({ max: 10, len: 4, form: /^[0-5]{4}$/, judge: pins, what: 'code' });
+
+/* ---------- scrabble: bord van 225 tekens, '.' is leeg en een hoofdletter is een blanco ---------- */
+export const BAG = 'eeeeeeeeeeeeeeeeeennnnnnnnnnaaaaaaooooooiiiidddddrrrrrsssssttttt' + 'gggkkklllmmmbbppuuuffhhjjvvzzccwwxyq??';
+// lay staat letterlijk hetzelfde in index.html, zodat de app de punten vooraf kan tonen. De test bewaakt dat.
+// <lay>
+const VAL={a:1,b:3,c:5,d:2,e:1,f:4,g:3,h:4,i:1,j:4,k:3,l:3,m:3,n:1,o:1,p:3,q:10,r:2,s:2,t:2,u:4,v:4,w:5,x:8,y:8,z:4};
+const PREM=(a=>a.join('')+'T..d...D...d..T'+[...a].reverse().join(''))(['T..d...T...d..T','.D...t...t...D.','..D...d.d...D..','d..D...d...D..d','....D.....D....','.t...t...t...t.','..d...d.d...d..']);
+function lay(bd,t){
+  const at={},old=(r,c)=>r<0||c<0||r>14||c>14||bd[r*15+c]==='.'?'':bd[r*15+c],get=(r,c)=>{const n=r<0||c<0||r>14||c>14?null:at[r*15+c];return n?(n.b?n.l.toUpperCase():n.l):old(r,c)};
+  for(const x of t){if(!Number.isInteger(x.i)||x.i<0||x.i>224||bd[x.i]!=='.'||at[x.i])return null;at[x.i]=x}
+  if(!t.length)return null;
+  const R=i=>Math.floor(i/15),C=i=>i%15,row=t.every(x=>R(x.i)===R(t[0].i)),col=t.every(x=>C(x.i)===C(t[0].i));if(!row&&!col)return null;
+  const word=(i,dr,dc)=>{let r=R(i),c=C(i),w='',s=0,m=1,n=0,ch;while(get(r-dr,c-dc)){r-=dr;c-=dc}
+    for(;ch=get(r,c);r+=dr,c+=dc){const q=at[r*15+c]?(n++,PREM[r*15+c]):'.';s+=(VAL[ch]||0)*(q==='t'?3:q==='d'?2:1);m*=q==='T'?3:q==='D'?2:1;w+=ch}
+    return{w:w.toLowerCase(),s:s*m,n}};
+  const main=word(t[0].i,row?0:1,row?1:0);if(main.n<t.length)return null;
+  if(/^\.+$/.test(bd)?!at[112]||t.length<2:!t.some(x=>old(R(x.i)-1,C(x.i))||old(R(x.i)+1,C(x.i))||old(R(x.i),C(x.i)-1)||old(R(x.i),C(x.i)+1)))return null;
+  const words=[main,...t.map(x=>word(x.i,row?1:0,row?0:1))].filter(x=>x.w.length>1);
+  return{words:words.map(x=>x.w),pts:words.reduce((a,x)=>a+x.s,0)+(t.length===7?50:0)};
+}
+// </lay>
+const scrabble = {
+  start(g) {
+    const bag = [...BAG]; for (let i = bag.length - 1; i > 0; i--) { const j = rnd(i + 1); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    g.s = { board: '.'.repeat(225), racks: [bag.splice(-7), bag.splice(-7)], bag, score: [0, 0], zero: 0 };
+  },
+  needs: g => [g.turn],
+  view: (g, p) => ({ board: g.s.board, rack: g.s.racks[p], count: g.s.racks.map(r => r.length), bag: g.s.bag.length, score: g.s.score, rest: g.done ? g.s.racks : null }),
+  move(g, p, m, dict) {
+    const s = g.s, o = other(p), rack = [...s.racks[p]], take = l => { const i = rack.indexOf(l); if (i < 0) no(); rack.splice(i, 1); };
+    if (m.do === 'lay') {
+      if (!Array.isArray(m.t) || m.t.length > 7) no();
+      const t = m.t.map(x => ({ i: x?.i, l: /^[a-z]$/.test(x?.l) ? x.l : no(), b: !!x.b }));
+      t.forEach(x => take(x.b ? '?' : x.l));
+      const r = lay(s.board, t) ?? no('lay'); known(dict, r.words);
+      const b = [...s.board]; t.forEach(x => { b[x.i] = x.b ? x.l.toUpperCase() : x.l; });
+      s.board = b.join(''); s.score[p] += r.pts; s.zero = 0;
+      s.racks[p] = [...rack, ...s.bag.splice(-t.length)];
+      g.log.push({ p, type: 'lay', words: r.words, pts: r.pts, cells: t.map(x => x.i) });
+    } else if (m.do === 'swap') {
+      if (!Array.isArray(m.l) || !m.l.length || m.l.length > 7 || s.bag.length < 7) no();
+      m.l.forEach(take); const nieuw = s.bag.splice(-m.l.length);
+      for (const l of m.l) s.bag.splice(rnd(s.bag.length + 1), 0, l);
+      s.racks[p] = [...rack, ...nieuw]; s.zero++; g.log.push({ p, type: 'swap', count: m.l.length });
+    } else if (m.do === 'pass') { s.zero++; g.log.push({ p, type: 'pass' }); }
+    else no();
+    g.turn = o;
+    const rest = s.racks.map(r => plus(r.map(l => VAL[l] || 0)));
+    if (!s.racks[p].length && !s.bag.length) { s.score[p] += rest[o]; s.score[o] -= rest[o]; finish(g, best(s.score), [...s.score]); }
+    else if (s.zero >= 4) { s.score = s.score.map((x, q) => x - rest[q]); finish(g, best(s.score), [...s.score]); }
+  },
+  text: (g, p, n) => { const l = g.log.at(-1); return l?.type === 'lay' ? `${n} legde ${l.words[0].toUpperCase()} voor ${l.pts} punten.` : l?.type === 'swap' ? `${n} ruilde letters.` : `${n} paste.`; },
+};
+
+const GAMES = { regen, zee, yahtzee, scrabble, raadsel, master }, LABEL = { regen: 'Regenwormen', zee: 'Zeeslag', yahtzee: 'Yahtzee', scrabble: 'Scrabble', raadsel: 'Woordraadsel', master: 'Mastermind' };
+const BEGIN = { zee: 'Zet je schepen klaar.', raadsel: 'Kies een woord.', master: 'Kies een code.' };
 const finish = (g, w, sc) => { g.done = true; g.sum = { type: g.type, w, score: sc, t: Date.now(), ...(g.stake?.ok ? { stake: g.stake.m } : {}) }; };
 const line = (m, n) => [...String(m ?? '').replace(/\s+/g, ' ').trim()].slice(0, n).join('');
 export const EMOJI = ['😂', '😱', '😡', '👏', '❤️', '🍀'];
@@ -132,10 +267,10 @@ const norm = d => { const g = d.body; g.rev ??= d.ver; g.log.forEach((l, i) => {
   if (g.opt?.mode === 'klassiek') { g.opt.mode = 'salvo'; g.s.left = SALVO; } // oude spelvorm met één schot
   return d; };
 export const needs = g => g.done ? [] : GAMES[g.type].needs(g);
-export function move(g, p, m) {
+export function move(g, p, m, dict) {
   if (g.done) no();
   if (m?.do === 'quit') { finish(g, other(p), null); g.sum.quit = true; }
-  else { if (!m || !needs(g).includes(p)) no(); GAMES[g.type].move(g, p, m); }
+  else { if (!m || !needs(g).includes(p)) no(); GAMES[g.type].move(g, p, m, dict); }
   g.log.forEach((l, i) => { if (l.n === undefined) { l.n = i ? g.log[i - 1].n + 1 : 0; l.t = Date.now(); } });
   g.log = g.log.slice(-120); g.at = Date.now(); g.rev = (g.rev ?? 1) + 1;
 }
@@ -256,15 +391,17 @@ export async function handle(store, b, ip, later) {
       const g = create(b.type, b.opt, p, b.stake), id = crypto.randomUUID().slice(0, 8);
       if (!await store.add('game/' + id, g)) no('stale');
       const q = needs(g).includes(other(p));
-      ping(id, q ? 'Jij bent!' : 'Nieuw spel', `${names[p]} startte ${LABEL[g.type]}. ` + (g.type === 'zee' ? 'Zet je schepen klaar.' : q ? 'Jij mag beginnen.' : `${names[p]} begint.`) + (g.stake ? ` Inzet voor de verliezer: ${g.stake.m}` : ''));
+      ping(id, q ? 'Jij bent!' : 'Nieuw spel', `${names[p]} startte ${LABEL[g.type]}. ` + (BEGIN[g.type] ?? (q ? 'Jij mag beginnen.' : `${names[p]} begint.`)) + (g.stake ? ` Inzet voor de verliezer: ${g.stake.m}` : ''));
       return { ...await state(store, p), id };
     }
     if (b.a === 'move') {
-      const o = other(p); let before;
-      const g = await change(b.id, g => { if (g.rev !== b.ver) no('stale'); before = needs(g).includes(o); move(g, p, b.m); });
+      const o = other(p), dict = {}; let before, turns, g;
+      while (!g) try {
+        g = await change(b.id, g => { if (g.rev !== b.ver && !GAMES[g.type].free?.(g, p, b.m)) no('stale'); before = needs(g).includes(o); turns = g.log.at(-1)?.n ?? -1; move(g, p, b.m, dict); });
+      } catch (e) { if (!e?.need) throw e; await Promise.all(e.need.map(async l => { dict[l] = await store.words(l); })); }
       const txt = () => GAMES[g.type].text(g, p, names[p]);
       if (g.done) ping(b.id, g.sum.w === o ? 'Gewonnen!' : g.sum.w === p ? 'Verloren' : 'Gelijkspel', `${LABEL[g.type]}: ` + (g.sum.quit ? `${names[p]} geeft op.` : g.sum.w === o ? 'jij bent de winnaar.' : g.sum.w === p ? `${names[p]} wint.` : 'niemand wint.'));
-      else if (!before && needs(g).includes(o)) ping(b.id, 'Jij bent!', `${LABEL[g.type]}: ${txt()}`);
+      else if (needs(g).includes(o) && (!before || g.log.at(-1)?.n > turns)) ping(b.id, 'Jij bent!', `${LABEL[g.type]}: ${txt()}`);
       return { ...await state(store, p), game: { id: b.id, ...view(g, p) } };
     }
     if (b.a === 'react' || b.a === 'stake') {
@@ -288,7 +425,7 @@ export async function handle(store, b, ip, later) {
       return { ok: true, game: { id: b.id, ...view(norm(d).body, p) } };
     }
     no();
-  } catch (e) { if (!e?.error) { console.error(e); return { ok: false, error: 'server' }; } return { ok: false, error: e.error }; }
+  } catch (e) { if (!e?.error) { console.error(e); return { ok: false, error: 'server' }; } return { ok: false, error: e.error, ...(e.word ? { word: e.word } : {}) }; }
 }
 
 /* ---------- Supabase ---------- */
@@ -299,8 +436,10 @@ function supabase(url, key) {
     if (!r.ok) throw new Error(`db ${r.status} ${await r.text()}`);
     return r.status === 204 ? null : r.json();
   };
+  const lists = {};
   const is = k => '?k=eq.' + encodeURIComponent(k);
   return {
+    words: l => lists[l] ??= fetch(`${SITE}woorden/${l}.txt`, { signal: AbortSignal.timeout(8000) }).then(async r => { if (!r.ok) throw new Error('woorden ' + r.status); return '\n' + await r.text(); }).catch(e => { delete lists[l]; throw e; }),
     get: async k => (await q(is(k) + '&select=k,body,ver'))[0] ?? null,
     list: p => q(`?k=like.${encodeURIComponent(p + '*')}&select=k,body,ver`),
     active: () => q('?k=like.game%2F*&body->>done=eq.false&select=k,body,ver&order=updated.desc'),

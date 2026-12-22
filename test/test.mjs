@@ -1,6 +1,6 @@
 // node test/test.mjs
-import assert from 'node:assert/strict'; import crypto from 'node:crypto';
-import { create, move, needs, options, view, worms, handle, encrypt, FLEET } from '../server/index.ts'; import { memory } from './store.mjs';
+import assert from 'node:assert/strict'; import crypto from 'node:crypto'; import fs from 'node:fs';
+import { create, move, needs, options, view, worms, handle, encrypt, FLEET, points, letters, pins, BAG } from '../server/index.ts'; import { memory } from './store.mjs';
 const pick = a => a[Math.floor(Math.random() * a.length)];
 assert.deepEqual([21, 24, 25, 28, 29, 33, 36].map(worms), [1, 1, 2, 2, 3, 4, 4]);
 
@@ -55,6 +55,64 @@ for (let i = 0; i < 600; i++) {
   assert.ok(view(g, 0).v.fleet);
 }
 console.log('zeeslag ok');
+
+// Yahtzee
+assert.deepEqual([[2,2,3,3,3],[1,2,3,4,6],[2,3,4,5,6],[4,4,4,4,1],[1,2,3,5,6]].map(d => ['fh', 'ks', 'gs', '3k', '4k', 'c', '4'].map(k => points(d, k))), [[25,0,0,13,0,13,0],[0,30,0,0,0,16,4],[0,30,40,0,0,20,4],[0,0,0,17,17,17,16],[0,0,0,0,0,17,0]]);
+assert.equal(points([3,3,3,3,3], 'gs', { y: 50, 3: 9 }), 40); assert.equal(points([3,3,3,3,3], 'gs', { y: 50 }), 0);
+for (let i = 0; i < 300; i++) {
+  g = create('yahtzee', {}, 0); let n = 0; assert.throws(() => move(g, g.turn, { do: 'score', k: 'c' }), 'eerst gooien');
+  while (!g.done) {
+    const p = g.turn, s = g.s; assert.ok(++n < 200); move(g, p, { do: 'roll' }); const d = [...s.dice];
+    if (i % 2) { move(g, p, { do: 'roll', hold: [0, 3] }); assert.deepEqual([s.dice[0], s.dice[3]], [d[0], d[3]]); move(g, p, { do: 'roll', hold: [] }); assert.throws(() => move(g, p, { do: 'roll' })); }
+    const o = view(g, p).v.options, k = pick(Object.keys(o)); move(g, p, { do: 'score', k }); assert.equal(g.log.at(-1).pts, o[k]);
+  }
+  assert.equal(g.log.length, 26); const v = view(g, 0).v; assert.deepEqual(g.sum.score, v.sum.map(x => x.total)); assert.equal(g.sum.w, v.sum[0].total === v.sum[1].total ? -1 : +(v.sum[1].total > v.sum[0].total));
+}
+g = create('yahtzee', {}, 0); g.turn = 0; g.s.sheets[0] = { y: 50 }; g.s.dice = [2,2,2,2,2]; g.s.left = 0; move(g, 0, { do: 'score', k: '2' }); assert.equal(g.s.extra[0], 100); assert.equal(view(g, 0).v.sum[0].total, 160);
+console.log('yahtzee ok');
+
+// Woordraadsel en Mastermind
+assert.equal(letters('banen', 'naald'), 'ygxxx'); assert.equal(letters('appel', 'papel'), 'yyggg'); assert.equal(letters('lente', 'eerst'), 'ygxxy'); assert.equal(letters('kabel', 'lllll'), 'xxxxg');
+assert.equal(pins('0012', '0100'), 'gyy'); assert.equal(pins('0123', '3210'), 'yyyy'); assert.equal(pins('1111', '1112'), 'ggg');
+const dict = new Proxy({}, { get: (t, l) => t[l] ??= '\n' + fs.readFileSync(new URL(`../woorden/${l}.txt`, import.meta.url), 'utf8').replace(/\r/g, '') });
+g = create('raadsel', {}, 0); assert.deepEqual(needs(g), [0, 1]); assert.throws(() => move(g, 0, { do: 'set', v: 'qqqqq' }, dict)); move(g, 0, { do: 'set', v: 'kabel' }, dict); assert.deepEqual(needs(g), [1]);
+assert.throws(() => move(g, 0, { do: 'guess', v: 'lente' }, dict)); assert.equal(JSON.stringify(view(g, 1)).includes('kabel'), false); move(g, 1, { do: 'set', v: 'lente' }, dict); assert.deepEqual(needs(g), [0, 1]);
+move(g, 0, { do: 'guess', v: 'eerst' }, dict); assert.equal(JSON.stringify(view(g, 0)).includes('lente'), false, 'woord lekt'); assert.equal(g.log.length, 0);
+move(g, 0, { do: 'guess', v: 'lente' }, dict); assert.deepEqual(needs(g), [1]); assert.equal(JSON.stringify(view(g, 1)).includes('lente'), true, 'eigen woord zichtbaar');
+for (let i = 0; i < 6; i++) { assert.equal(view(g, 1).v.answer, null); move(g, 1, { do: 'guess', v: 'boter' }, dict); } assert.ok(g.done); assert.equal(g.sum.w, 0); assert.deepEqual(g.sum.score, [2, 7]); assert.equal(view(g, 1).v.answer, 'kabel');
+g = create('master', {}, 0); move(g, 1, { do: 'set', v: '0011' }); move(g, 0, { do: 'set', v: '5555' }); assert.throws(() => move(g, 0, { do: 'guess', v: '0016' })); move(g, 1, { do: 'guess', v: '5555' }); move(g, 0, { do: 'guess', v: '0011' }); assert.ok(g.done); assert.equal(g.sum.w, -1);
+console.log('raadsel en mastermind ok');
+
+// Scrabble
+const src = n => fs.readFileSync(new URL('../' + n, import.meta.url), 'utf8').replace(/\r/g, '').match(/\/\/ <lay>\n([\s\S]*?)\/\/ <\/lay>/)[1]; assert.equal(src('index.html'), src('server/index.ts'), 'puntentelling in app en server gelijk');
+const lay = new Function(src('server/index.ts') + 'return lay')(), leeg = '.'.repeat(225), T = (w, i, d = 1) => [...w].map((l, j) => ({ i: i + j * d, l })), put = (b, t) => { b = [...b]; t.forEach(x => { b[x.i] = x.l; }); return b.join(''); };
+assert.equal(BAG.length, 102); assert.equal(lay(leeg, T('kat', 0)), null); assert.equal(lay(leeg, T('k', 112)), null); assert.deepEqual(lay(leeg, T('kat', 111)), { words: ['kat'], pts: 12 });
+const b1 = put(leeg, T('kat', 111)); assert.deepEqual(lay(b1, T('en', 114)), { words: ['katen'], pts: 8 }); assert.equal(lay(b1, T('en', 0)), null); assert.equal(lay(b1, T('en', 115)), null, 'gat');
+assert.deepEqual(lay(b1, T('s', 114)).words, ['kats']); assert.deepEqual(lay(b1, [{ i: 97, l: 'l' }, { i: 127, l: 's' }]), { words: ['las'], pts: 6 }); assert.equal(lay(b1, [{ i: 114, l: 'e' }, { i: 116, l: 'n' }]), null);
+assert.deepEqual(lay(b1, T('en', 126)).words, ['en', 'ke', 'an']); assert.equal(lay(b1, [{ i: 119, l: 'a' }, { i: 120, l: 'b' }]), null, 'niet over de rand');
+assert.equal(lay(leeg, T('gelopen', 108)).pts, (3 + 1 + 3 + 1 + 3 + 1 + 1 + 3) * 2 + 50); assert.equal(lay(leeg, [{ i: 112, l: 'q', b: true }, { i: 113, l: 'a' }]).pts, 2);
+g = create('scrabble', {}, 0); g.turn = 0; g.s.racks = [[...'kat?een'], [...'zzzzzzz']]; const bag0 = g.s.bag.length;
+assert.throws(() => move(g, 0, { do: 'lay', t: T('kaz', 111) }, dict)); assert.throws(() => move(g, 0, { do: 'lay', t: T('tak', 0) }, dict)); assert.throws(() => move(g, 0, { do: 'lay', t: T('kta', 111) }, dict), e => e.error === 'word' && e.word === 'kta');
+move(g, 0, { do: 'lay', t: [...T('kat', 111), { i: 114, l: 's', b: true }].slice(0, 3) }, dict); assert.equal(g.s.racks[0].length, 7); assert.equal(g.s.bag.length, bag0 - 3); assert.equal(JSON.stringify(view(g, 0)).includes('zzz'), false); assert.equal(JSON.stringify(view(g, 0).v).includes('"z","z"'), false, 'letters lekken');
+move(g, 1, { do: 'swap', l: ['z', 'z'] }); assert.equal(g.s.racks[1].length, 7); assert.equal(g.s.bag.length, bag0 - 3); move(g, 0, { do: 'pass' }); move(g, 1, { do: 'pass' }); assert.equal(g.done, false); move(g, 0, { do: 'pass' }); assert.ok(g.done);
+g = create('scrabble', {}, 0); g.turn = 0; g.s.bag = []; g.s.racks = [[...'kat'], [...'qe']]; assert.throws(() => move(g, 0, { do: 'swap', l: ['k'] })); move(g, 0, { do: 'lay', t: T('kat', 111) }, dict); assert.ok(g.done); assert.deepEqual(g.sum.score, [23, -11]); assert.equal(g.sum.w, 0);
+// Volledige spellen met een eenvoudige speler: alle letters blijven in omloop
+const kort = 'aeiourstnld'.split('').flatMap(l => dict[l].split('\n').filter(w => w.length > 1 && w.length < 5));
+for (let i = 0; i < 4; i++) {
+  g = create('scrabble', {}, 0); let n = 0;
+  while (!g.done) {
+    assert.ok(++n < 200); const p = g.turn, s = g.s; let ok = false;
+    for (let k = 0; k < 60000 && !ok; k++) {
+      const w = pick(kort), d = pick([1, 15]), at = s.board[112] === '.' ? 112 : Math.floor(Math.random() * 225); if (d === 1 ? at % 15 + w.length > 15 : at + 15 * (w.length - 1) > 224) continue;
+      const cells = T(w, at, d); if (cells.some(x => s.board[x.i] !== '.' && s.board[x.i].toLowerCase() !== x.l)) continue;
+      const rack = [...s.racks[p]], t = cells.filter(x => s.board[x.i] === '.').map(x => { const j = rack.indexOf(x.l), q = j < 0 ? rack.indexOf('?') : j; if (q < 0) return null; rack.splice(q, 1); return { ...x, b: j < 0 }; });
+      if (!t.length || t.includes(null)) continue; const pts = lay(s.board, t)?.pts, voor = s.score[p]; try { move(g, p, { do: 'lay', t }, dict); ok = true; if (!g.done) assert.equal(s.score[p], voor + pts); } catch (e) { if (!e.error) throw e; }
+    }
+    if (!ok) move(g, p, s.bag.length >= 7 ? { do: 'swap', l: s.racks[p].slice(0, 3) } : { do: 'pass' });
+    assert.equal(s.bag.length + s.racks.flat().length + [...s.board].filter(c => c !== '.').length, 102);
+  }
+  console.log('scrabble ok,', g.sum.score.join('-'), 'in', g.log.length, 'beurten, zak', g.s.bag.length);
+}
 
 // Pushbericht: ontsleutelen zoals een browser dat doet
 const ua = crypto.createECDH('prime256v1'); ua.generateKeys(); const auth = crypto.randomBytes(16);
@@ -115,4 +173,8 @@ s = await call('move', { id, ver: rv, p: 1 - w, m: { do: 'quit' } }); assert.equ
 globalThis.fetch = echt; console.log('herinnering ok');
 // Lopend spel in de oude vorm met één schot gaat verder met vijf schoten
 s = await call('new', { type: 'zee' }); id = s.id; Object.assign(D().opt, { mode: 'klassiek' }); D().s.left = 1; s = await call('state'); assert.equal(G().v.left, 5); assert.equal(G().opt.mode, 'salvo');
+// Woorden worden vanzelf geladen, en een fout woord komt met naam terug
+s = await call('new', { type: 'raadsel' }); id = s.id; assert.deepEqual(await call('move', { id, ver: 1, m: { do: 'set', v: 'zzzzz' } }), { ok: false, error: 'word', word: 'zzzzz' }); s = await call('move', { id, ver: 1, m: { do: 'set', v: 'kabel' } }); assert.equal(G().v.code, 'kabel');
+s = await call('move', { id, ver: 2, p: 1, m: { do: 'set', v: 'lente' } }); assert.equal(s.ok, true); assert.equal(G().ver, 3);
+const raad = (p, n) => call('move', { id, ver: 3, p, m: { do: 'guess', v: 'boter', n } }); assert.deepEqual((await Promise.all([raad(0, 0), raad(1, 0), raad(1, 0)])).map(x => x.error ?? 'ok'), ['ok', 'ok', 'stale'], 'tegelijk raden mag, dubbeltik niet');
 console.log('verzoeken ok');
