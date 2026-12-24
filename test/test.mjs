@@ -189,3 +189,15 @@ s = await call('new', { type: 'raadsel' }); id = s.id; assert.deepEqual(await ca
 s = await call('move', { id, ver: 2, p: 1, m: { do: 'set', v: 'lente' } }); assert.equal(s.ok, true); assert.equal(G().ver, 3);
 const raad = (p, n) => call('move', { id, ver: 3, p, m: { do: 'guess', v: 'boter', n } }); assert.deepEqual((await Promise.all([raad(0, 0), raad(1, 0), raad(1, 0)])).map(x => x.error ?? 'ok'), ['ok', 'ok', 'stale'], 'tegelijk raden mag, dubbeltik niet');
 console.log('verzoeken ok');
+// Spelerwissels per toestel
+{ const m = memory(), c = (a, x) => handle(m, { a, key: 'test-sleutel', p: 0, ...x }, 'x', x => x), A = { id: crypto.randomUUID(), n: 0, kind: 'Android' }, B = { id: crypto.randomUUID(), n: 0, kind: '<b>' };
+  await c('names', { names: ['Aa', 'Bb'] }); const g = (await c('new', { type: 'zee' })).id, st = (p, n, d = A, x) => c('state', { p, dev: { ...d, n }, ...x }), L = async () => (await c('switches', { dev: A })).log;
+  await st(0, 0); await st(0, 0); await st(1, 0, B); let l = await L(); assert.equal(l.length, 2); assert.ok(l.every(x => x.from === null));
+  assert.deepEqual(l.map(x => [x.kind, x.nr, x.self]).sort((a, b) => a[1] - b[1]), [['Android', 1, true], ['Toestel', 2, false]]);
+  await new Promise(r => setTimeout(r, 3)); await Promise.all([st(1, 1), st(1, 1)]); l = await L(); assert.equal(l.length, 3, 'een wissel telt één keer');
+  assert.deepEqual([l[0].from, l[0].to, l[0].games], [0, 1, [{ id: g, type: 'zee' }]]);
+  await st(1, 1, A, { g }); assert.equal((await L())[0].games[0].open, true, 'geopend na de wissel');
+  await st(0, 0); assert.equal((await L()).length, 3, 'trage oude aanvraag'); await new Promise(r => setTimeout(r, 3));
+  await st(1, 3); l = await L(); assert.deepEqual(l.slice(0, 2).map(x => [x.from, x.to]), [[0, 1], [1, 0]], 'gemiste wissels komen erbij');
+  await st(0, 3); assert.equal((await L()).length, 6, 'andere speler zonder teller'); assert.ok((await c('state', { dev: { id: 'x', n: 1 } })).ok); assert.ok((await c('state', { p: null, dev: A })).ok);
+  console.log('wissels ok'); }

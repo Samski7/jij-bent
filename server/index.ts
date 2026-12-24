@@ -353,8 +353,30 @@ async function tooMany(store, k, max, ms) {
   }
   return true;
 }
-async function state(store, p) {
+// Logboek van spelerwissels, één document per toestel. n telt de wissels op het toestel zelf: zo telt een trage oude
+// aanvraag niet mee, en komt een wissel die de server miste er alsnog bij.
+const KIND = ['iPhone', 'iPad', 'Android', 'Windows', 'Mac', 'Linux'];
+async function track(store, p, dev, open, act) {
+  if (typeof dev?.id !== 'string' || !/^[a-f0-9-]{36}$/.test(dev.id) || !Number.isInteger(dev.n) || dev.n < 0) return;
+  const k = 'dev/' + dev.id, t = Date.now(), entry = (from, to) => ({ from, to, t, games: act.map(d => ({ id: d.k.slice(5), type: d.body.type })) });
+  for (let i = 0; i < 5; i++) {
+    const d = await store.get(k);
+    if (!d) {
+      if (await store.add(k, { p, n: dev.n, kind: KIND.includes(dev.kind) ? dev.kind : 'Toestel', since: t, log: [entry(null, p)] })) return;
+      continue;
+    }
+    const b = d.body, steps = Math.min(10, dev.n > b.n ? dev.n - b.n : dev.n === b.n && p !== b.p ? 1 : 0);
+    if (dev.n < b.n) return;
+    for (let j = steps - 1; j >= 0; j--) { const to = j % 2 ? other(p) : p; b.log.push(entry(other(to), to)); }
+    const g = b.log.at(-1).games.find(g => g.id === open && !g.open); if (g) g.open = true;
+    if (!steps && !g) return;
+    if (await store.cas(k, d.ver, { ...b, p, n: dev.n, log: b.log.slice(-100) })) return;
+  }
+  no('stale');
+}
+async function state(store, p, dev, open) {
   const [pl, act, fin, v] = await Promise.all([store.get('players'), store.active(), store.finished(), vapid(store)]);
+  if (dev && p !== null) await track(store, p, dev, open, act);
   return { ok: true, names: pl?.body.names ?? null, pub: v.pub, finished: fin,
     games: p === null ? [] : act.map(d => ({ id: d.k.slice(5), ...view(norm(d).body, p) })) };
 }
@@ -370,7 +392,7 @@ export async function handle(store, b, ip, later) {
     const app = (await store.get('app')).body;
     if (typeof b.key !== 'string' || b.key !== app.key) no('key');
     const p = b.p === 0 || b.p === 1 ? b.p : null;
-    if (b.a === 'state') return await state(store, p);
+    if (b.a === 'state') return await state(store, p, b.dev, b.g);
     if (b.a === 'names') {
       const names = Array.isArray(b.names) && b.names.length === 2 ? b.names.map(n => String(n).trim().slice(0, 16)) : no();
       if (names.some(n => !n) || names[0].toLowerCase() === names[1].toLowerCase()) no();
@@ -431,6 +453,10 @@ export async function handle(store, b, ip, later) {
         await change(b.id, g => { if (g.nudge === t) g.nudge = old; }); no('unsent');
       }
       return { ...await state(store, p), game: { id: b.id, ...view(g, p) } };
+    }
+    if (b.a === 'switches') {
+      const devs = (await store.list('dev/')).sort((x, y) => x.body.since - y.body.since);
+      return { ok: true, log: devs.flatMap((d, i) => d.body.log.map(l => ({ ...l, kind: d.body.kind, nr: i + 1, self: d.k === 'dev/' + b.dev?.id }))).reverse().sort((x, y) => y.t - x.t).slice(0, 100) };
     }
     if (b.a === 'words') {
       const w = b.words; if (!Array.isArray(w) || !w.length || w.length > 10 || w.some(x => typeof x !== 'string' || !/^[a-z]{2,15}$/.test(x))) no();
