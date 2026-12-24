@@ -69,7 +69,7 @@ button.die:active{transform:translateY(4px);box-shadow:inset 0 0 0 2.5px var(--i
 .acts{display:flex;gap:18px;flex-wrap:wrap}
 .stake{display:grid;gap:10px;border-radius:18px;padding:14px 16px;background:#ffd84a;color:var(--ink)}.stake b{overflow-wrap:anywhere}
 .emo{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.emo button{font-size:27px;background:var(--pale);border-radius:14px;min-height:52px}.emo .on{box-shadow:inset 0 0 0 3px var(--ink)}
-.log{display:grid;gap:8px;max-height:56dvh;overflow:auto;margin:0 -6px;padding:4px 6px}.log>*{display:grid;gap:8px;text-align:left;background:var(--pale);border-radius:14px;padding:10px 14px;border-left:8px solid var(--c0)}.log .q1{border-color:var(--c1)}.log time{color:var(--soft);font-size:14px}
+.log{display:grid;gap:8px;max-height:56dvh;overflow:auto;margin:0 -6px;padding:4px 6px}.log button{display:grid;gap:8px;text-align:left;background:var(--pale);border-radius:14px;padding:10px 14px;border-left:8px solid var(--c0)}.log .q1{border-color:var(--c1)}.log time{color:var(--soft);font-size:14px}
 /* zeeslag */
 .sea{display:grid;grid-template-columns:repeat(10,1fr);background:#0f6d8c;border-radius:12px;overflow:hidden;gap:1px;border:1px solid #0f6d8c;user-select:none;-webkit-user-select:none}
 .sea>*{aspect-ratio:1;background:#bfe6ee;min-height:0;display:grid;place-items:center;padding:0;border-radius:0}
@@ -224,8 +224,7 @@ ${mine.length?`<div class="list">${mine.map(g=>row(g)).join('')}</div>`:''}
 ${wait.length?`<section class="list">${mine.length?`<h3>Wachten op ${o}</h3>`:''}${wait.map(g=>row(g,1)).join('')}</section>`:''}
 ${pushCard()}
 <section class="list"><h2>Nieuw spel</h2><div class="new n6">${Object.keys(LABEL).map(t=>`<button data-a="new" data-v="${t}" ${busy?'disabled':''}>${ART[t]}<span>${LABEL[t]}</span></button>`).join('')}</div></section>
-<section class="list"><h2>Gewonnen</h2><div class="duel">${[0,1].map(p=>`<div class="p${p}"><span>${esc(S.names[p])}</span><b>${win(p)}</b></div>`).join('')}</div>${S.finished.length?'<button class="b wide" data-a="stats">Scores en records</button>':''}<button class="b wide" data-a="switches">Wissels van speler</button>
-${S.finished.length?`<div class="card hist">${S.finished.slice(0,8).map(f=>`<div><i class="dot ${f.w<0?'':'p'+f.w}"></i><span class="grow">${LABEL[f.type]}: ${f.w<0?'gelijkspel':esc(S.names[f.w])+' wint'}${f.quit?' (opgegeven)':['regen','yahtzee','scrabble'].includes(f.type)?`, ${Math.max(...f.score)}–${Math.min(...f.score)}`:KR[f.type]&&f.w>=0?` in ${f.score[f.w]} ${f.score[f.w]===1?'beurt':'beurten'}`:''}${f.stake&&f.w>=0?`<br><span class="soft">Inzet voor ${esc(S.names[1-f.w])}: ${esc(f.stake)}</span>`:''}</span><span class="soft">${new Date(f.t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>`:''}</section>`;
+<section class="list"><h2>Gewonnen</h2><div class="duel">${[0,1].map(p=>`<div class="p${p}"><span>${esc(S.names[p])}</span><b>${win(p)}</b></div>`).join('')}</div>${S.finished.length?'<button class="b wide" data-a="stats">Scores en records</button>':''}${S.finished.length?`<div class="card hist">${S.finished.slice(0,8).map(f=>`<div><i class="dot ${f.w<0?'':'p'+f.w}"></i><span class="grow">${LABEL[f.type]}: ${f.w<0?'gelijkspel':esc(S.names[f.w])+' wint'}${f.quit?' (opgegeven)':['regen','yahtzee','scrabble'].includes(f.type)?`, ${Math.max(...f.score)}–${Math.min(...f.score)}`:KR[f.type]&&f.w>=0?` in ${f.score[f.w]} ${f.score[f.w]===1?'beurt':'beurten'}`:''}${f.stake&&f.w>=0?`<br><span class="soft">Inzet voor ${esc(S.names[1-f.w])}: ${esc(f.stake)}</span>`:''}</span><span class="soft">${new Date(f.t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}</span></div>`).join('')}</div>`:''}</section>`;
 }
 function sub(g){
   const l=g.log.at(-1),o=esc(S.names[other()]);
@@ -548,11 +547,6 @@ function stats(){
   const nu=run[0]?0:run[1]?1:null;
   return modal(`<h2>Scores en records</h2><div class="stat"><div><span></span><b class="hd p0">${n(0)}</b><b class="hd p1">${n(1)}</b></div>${Object.keys(LABEL).filter(t=>is(t).length).map(t=>row(LABEL[t],is(t,f=>f.w===0).length,is(t,f=>f.w===1).length)).join('')}${row('Samen',F.filter(f=>f.w===0).length,F.filter(f=>f.w===1).length)}${row('Langste winstreeks',top[0],top[1])}</div>${nu!==null&&run[nu]>1?`<p><b>${n(nu)} won de laatste ${run[nu]} spellen na elkaar.</b></p>`:''}${R.length?`<h3>Records</h3><div class="rec">${R.map(([t,x,m])=>`<div><small>${t}</small><b>${esc(x)}</b>, ${n(m.p)}, ${new Date(m.t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}</div>`).join('')}</div>`:''}${btn('','Sluiten','lite')}`,true);
 }
-async function switches(){
-  let L;try{L=(await call('switches',{dev})).log}catch(e){return toast(MSG[e.error]||MSG.server)}
-  const n=p=>esc(S.names[p]);
-  modal(`<h2>Wissels van speler</h2><p class="soft">Elke keer dat iemand op een toestel van speler wisselt, met de spellen die toen liepen.</p>${L.length?`<div class="log">${L.map(l=>`<div class="q${l.to}"><b>${l.from===null?`Nieuw toestel: ${n(l.to)}`:`${n(l.from)} → ${n(l.to)}`}</b><span>${l.games.length?'Liep toen: '+l.games.map(g=>LABEL[g.type]+(g.open?' (daarna geopend)':'')).join(', '):'Er liep geen spel'}</span><time>${when(l.t)}, toestel ${l.nr}${l.kind==='Toestel'?'':` (${l.kind})`}${l.self?', dit toestel':''}</time></div>`).join('')}</div>`:'<p>Nog niets gelogd.</p>'}${btn('','Sluiten','lite')}`,true);
-}
 async function fresh(type){
   const g=gid()&&over?.id===gid()?over:null;
   const op=g?.opt||{},K=KEUS[type],vorig=S.finished.find(f=>f.type===type);
@@ -575,7 +569,7 @@ async function showLog(){
 }
 const A={
   go:v=>{location.hash='#g/'+v},home:()=>{location.hash=''},new:fresh,again:fresh,
-  stats,switches,me:v=>{be(+v);draw();refresh().then(()=>syncPush().catch(()=>{}))},
+  stats,me:v=>{be(+v);draw();refresh().then(()=>syncPush().catch(()=>{}))},
   roll:async()=>{const g=cur();if(busy||!g)return;rolling=true;const j=await mv(g,{do:'roll'},650);if(j&&j.game.turn!==me)toast('Pech! Geen nieuw cijfer.')},
   keep:v=>mv(cur(),{do:'keep',f:+v}),take:v=>mv(cur(),{do:'take',from:v}),
   scanon:()=>{scan=-1;draw()},scanoff:()=>{scan=null;draw()},
@@ -605,7 +599,7 @@ const A={
   nopush:()=>{ls.set('nopush',1);draw()},
   push:async()=>{if($('#dlg').open)$('#dlg').close();try{ls.set('pushoff',null);if(await Notification.requestPermission()!=='granted'){draw();return toast('Je hebt meldingen niet toegestaan.')}await syncPush();toast('Meldingen staan aan.')}catch{toast('Meldingen aanzetten lukte niet op dit toestel.')}},
   set:async()=>{
-    const r=await modal(`<h2>Instellingen</h2><button value="ja" hidden></button>${[0,1].map(i=>`<label>Naam speler ${i+1}<input id="s${i}" maxlength="16" required value="${esc(S.names[i])}"></label>`).join('')}${btn('ja','Namen bewaren')}${pushOn?btn('pushoff','Meldingen uitzetten','lite'):pushCard(true)}${btn('switch','Wissel naar '+esc(S.names[other()]),'lite')}<p class="soft">Elke wissel komt in het logboek, dat jullie allebei kunnen zien.</p>${btn('out','Afmelden op dit toestel','lite')}${btn('','Sluiten','lite')}`);
+    const r=await modal(`<h2>Instellingen</h2><button value="ja" hidden></button>${[0,1].map(i=>`<label>Naam speler ${i+1}<input id="s${i}" maxlength="16" required value="${esc(S.names[i])}"></label>`).join('')}${btn('ja','Namen bewaren')}${pushOn?btn('pushoff','Meldingen uitzetten','lite'):pushCard(true)}${btn('switch','Wissel naar '+esc(S.names[other()]),'lite')}${btn('out','Afmelden op dit toestel','lite')}${btn('','Sluiten','lite')}`);
     if(r==='ja'){const n=[$('#s0').value.trim(),$('#s1').value.trim()];if(n.join('|')!==S.names.join('|'))act('names',{names:n})}
     if(r==='pushoff'){ls.set('pushoff',1);ls.set('nopush',1);await unPush();draw();toast('Meldingen staan uit.')}
     if(r==='switch')A.me(other());
