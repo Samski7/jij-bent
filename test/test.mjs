@@ -192,7 +192,7 @@ console.log('verzoeken ok');
 // Spelerwissels per toestel
 { const m = memory(), c = (a, x) => handle(m, { a, key: 'test-sleutel', p: 0, ...x }, 'x', x => x), A = { id: crypto.randomUUID(), n: 0, kind: 'Android' }, B = { id: crypto.randomUUID(), n: 0, kind: '<b>' };
   await c('names', { names: ['Aa', 'Bb'] }); const g = (await c('new', { type: 'zee' })).id, st = (p, n, d = A, x) => c('state', { p, dev: { ...d, n }, ...x }), L = async () => (await c('switches', { dev: A })).log;
-  await st(0, 0); await st(0, 0); await st(1, 0, B); let l = await L(); assert.equal(l.length, 2); assert.ok(l.every(x => x.from === null));
+  await st(0, 0); await st(0, 0); await new Promise(r => setTimeout(r, 3)); await st(1, 0, B); let l = await L(); assert.equal(l.length, 2); assert.ok(l.every(x => x.from === null));
   assert.deepEqual(l.map(x => [x.kind, x.nr, x.self]).sort((a, b) => a[1] - b[1]), [['Android', 1, true], ['Toestel', 2, false]]);
   await new Promise(r => setTimeout(r, 3)); await Promise.all([st(1, 1), st(1, 1)]); l = await L(); assert.equal(l.length, 3, 'een wissel telt één keer');
   assert.deepEqual([l[0].from, l[0].to, l[0].games], [0, 1, [{ id: g, type: 'zee' }]]);
